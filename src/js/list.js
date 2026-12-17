@@ -337,4 +337,17 @@ export const initList = () => {
     }
 
     update({ announce: params.query === "" && activeTopic === "" ? "never" : "after-pause" });
+
+    return {
+        /**
+         * Filters the catalog to a topic slug (or clears it with "") and scrolls
+         * the listing heading into view when needed.
+         * @param {string} slug
+         */
+        selectTopic: (slug) => {
+            activeTopic = topicNames.has(slug) ? slug : "";
+            update({ announce: "now", animate: true });
+            showResults();
+        }
+    };
 };

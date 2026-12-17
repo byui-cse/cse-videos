@@ -48,15 +48,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.wall,
-	.band {
-		animation: fade-in 300ms var(--state) both;
-	}
-
-	.band__title {
-		animation: fade-up 360ms var(--state) both;
-	}
-
 	.hero__line:nth-child(1) .hero__line-inner {
 		animation: mask-rise 540ms var(--ease-spring) 40ms both;
 	}
@@ -125,9 +116,6 @@
 	.button,
 	.tile,
 	.tile__image img,
-	.topic,
-	.topic__image img,
-	.topic-row,
 	.topic-chip,
 	.board,
 	.board__image img,
@@ -136,20 +124,16 @@
 	.showcase__caption,
 	.quest__progress,
 	.hero__open .arrow-icon,
-	.wall__caption {
+	.contact-panel__link .arrow-icon {
 		transition: none;
 		transform: none;
 	}
 
 	.tile:hover,
-	.topic:hover,
-	.topic-row:hover,
 	.board:hover,
 	.showcase__link:hover,
 	.tile__link:hover .tile__image img,
 	.tile__link:focus-visible .tile__image img,
-	.topic:hover .topic__image img,
-	.topic:focus-within .topic__image img,
 	.board__link:hover .board__image img,
 	.board__link:focus-visible .board__image img,
 	.showcase__link:hover .showcase__frame img,

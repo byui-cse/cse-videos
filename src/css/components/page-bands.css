@@ -99,6 +99,12 @@
 	justify-items: start;
 }
 
+.missing__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+}
+
 .missing__find .search {
 	width: 100%;
 }

@@ -186,11 +186,57 @@ export const isPlainClick = (click) => click.button === 0
     && !click.defaultPrevented;
 
 /**
+ * The video id in ?v=, or an empty string.
+ * @param {string} search
+ * @returns {string}
+ */
+export const readVideoParam = (search) => (new URLSearchParams(search).get("v") ?? "").trim();
+
+/**
+ * The address with or without ?v=<id>, leaving search, topic, and order alone.
+ * @param {string} href
+ * @param {string | null} id
+ */
+export const videoModalUrl = (href, id) => {
+    const url = new URL(href);
+
+    if (id) {
+        url.searchParams.set("v", id);
+    } else {
+        url.searchParams.delete("v");
+    }
+
+    return url.href;
+};
+
+/**
+ * The canonical shareable video page URL for a video opened in the modal.
+ * Includes ?source= only when the video has both players and the non-default
+ * player is selected.
+ * @param {string} pageHref current home page address
+ * @param {string} id video id
+ * @param {string} [source] active player source
+ * @param {string} [defaultSource] default player source
+ */
+export const videoShareUrl = (pageHref, id, source = "", defaultSource = "") => {
+    const base = new URL(pageHref);
+    base.search = "";
+    base.hash = "";
+    const url = new URL(`videos/${id}/`, base);
+
+    if (source && defaultSource && source !== defaultSource) {
+        url.searchParams.set("source", source);
+    }
+
+    return url.href;
+};
+
+/**
  * A list page that led to this video, if it belongs to this site: the home
- * page, the Video wall, or a tag page, with or without a search or topic filter.
+ * page, with or without a search or topic filter.
  * @param {string} referrer
  * @param {string} here
- * @returns {{ href: string, kind: "results" | "tag" | "wall" | "home" } | null}
+ * @returns {{ href: string, kind: "results" | "home" } | null}
  */
 export const backTarget = (referrer, here) => {
     if (!referrer) {
@@ -207,19 +253,14 @@ export const backTarget = (referrer, here) => {
         }
 
         const root = videoPath[1];
-        const isHome = previous.pathname === root;
-        const isWall = previous.pathname === `${root}wall/`;
-        const isTag = previous.pathname.startsWith(root)
-            && /^tags\/[^/]+\/$/.test(previous.pathname.slice(root.length));
 
-        if (!isHome && !isWall && !isTag) {
+        if (previous.pathname !== root) {
             return null;
         }
 
         const params = readListParams(previous.search);
-        const filtered = params.query !== "" || (isHome && params.topic !== "");
-        const kind = filtered ? "results" : isTag ? "tag" : isWall ? "wall" : "home";
-        return { href: referrer, kind };
+        const filtered = params.query !== "" || params.topic !== "";
+        return { href: referrer, kind: filtered ? "results" : "home" };
     } catch {
         return null;
     }

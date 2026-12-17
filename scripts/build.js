@@ -1,7 +1,7 @@
 /**
  * Builds the site into dist/: copies src/, bundles the CSS into one file,
- * writes smaller AVIF and WebP copies of the covers, and writes a page for
- * the home list, the topic list, every topic, and every video. Run with
+ * writes smaller AVIF and WebP copies of the covers, and writes pages for
+ * the home catalog, the Be in a video page, every video, and 404. Run with
  * `npm run build`.
  *
  * Set SITE_URL (the deploy workflow does) to add full links for sharing
@@ -12,8 +12,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { bundle } from "lightningcss";
 import { writeCoverDerivatives, writeShareImage } from "../lib/images.js";
-import { homePage, notFoundPage, tagPage, tagsPage, videoPage, videoWallPage } from "../lib/render.js";
-import { wallStageCss, wallTotal } from "../lib/wall.js";
+import { contactPage, homePage, notFoundPage, videoPage } from "../lib/render.js";
 import { robotsTxt, sitemapXml } from "../lib/seo.js";
 import { collectTags, plural } from "../lib/site.js";
 import { checkCovers, loadTagNames, loadVideos, validateTagNames, validateVideos } from "../lib/videos.js";
@@ -118,8 +117,7 @@ export const build = async ({
     });
 
     const { code } = bundle({ filename: path.join(cssDir, "main.css"), minify: true, targets: TARGETS });
-    // The Video wall's row counts depend on how many videos there are.
-    await writeFile(path.join(staging, "css", "main.css"), `${code}\n${wallStageCss(videos.length, wallTotal(videos.length))}\n`);
+    await writeFile(path.join(staging, "css", "main.css"), `${code}\n`);
 
     await writeCoverDerivatives({ covers, srcDir, outDir: staging });
     await writeShareImage({ covers, srcDir, outDir: staging });
@@ -129,14 +127,9 @@ export const build = async ({
 
     const pages = new Map([
         ["index.html", homePage(site)],
-        ["wall/index.html", videoWallPage(site)],
-        ["tags/index.html", tagsPage(site)],
+        ["contact/index.html", contactPage(site)],
         ["404.html", notFoundPage(site)]
     ]);
-
-    for (const tag of site.tags) {
-        pages.set(`tags/${tag.slug}/index.html`, tagPage(site, tag));
-    }
 
     for (const video of videos) {
         pages.set(`videos/${video.id}/index.html`, videoPage(site, video));
@@ -154,9 +147,7 @@ export const build = async ({
         // worse than none.
         const entries = [
             { url: site.siteUrl },
-            { url: `${site.siteUrl}wall/` },
-            { url: `${site.siteUrl}tags/` },
-            ...site.tags.map((tag) => ({ url: `${site.siteUrl}tags/${tag.slug}/` })),
+            { url: `${site.siteUrl}contact/` },
             ...videos.map((video) => ({ url: `${site.siteUrl}videos/${video.id}/` }))
         ];
         await writeFile(path.join(staging, "sitemap.xml"), sitemapXml(entries));

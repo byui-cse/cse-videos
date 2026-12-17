@@ -102,7 +102,7 @@ describe("video page band", () => {
 
         assert.ok(page.indexOf("record__caption") < page.indexOf('<nav class="steps"'));
         assert.ok(page.indexOf('<nav class="steps"') < page.indexOf('<dl class="docket">'));
-        assert.match(page, /<p class="player-band__series"><a href="\.\.\/\.\.\/tags\/quest\/">Quest<\/a>, part 2 of 3<\/p>/);
+        assert.match(page, /<p class="player-band__series"><a href="\.\.\/\.\.\/\?topic=quest">Quest<\/a>, part 2 of 3<\/p>/);
         assert.ok(!page.includes("<dt>Series</dt>"));
     });
 

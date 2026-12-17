@@ -46,6 +46,18 @@
 	color: var(--blue);
 }
 
+.button--outline {
+	border-color: rgb(255 255 255 / 65%);
+	background: transparent;
+	color: #fff;
+}
+
+.button--outline:hover {
+	border-color: #fff;
+	background: rgb(255 255 255 / 12%);
+	color: #fff;
+}
+
 @media (prefers-color-scheme: dark) {
 	.index .button--light,
 	.quest .button--light,

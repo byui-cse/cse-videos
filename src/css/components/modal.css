@@ -1,0 +1,338 @@
+/**
+ * In-page video player modal on the home page: native top-layer <dialog>
+ * styled on the same deep-navy band as the hero, with the portrait embed on
+ * the left and title, share/open actions, caption, series steps, and topic
+ * filters beside it.
+ */
+.has-open-modal {
+	overflow: hidden;
+}
+
+.video-modal {
+	width: min(980px, calc(100vw - 32px));
+	max-width: none;
+	max-height: min(90dvh, 780px);
+	margin: auto;
+	padding: 0;
+	border: 1px solid rgb(255 255 255 / 16%);
+	border-radius: 14px;
+	background: var(--band-deep);
+	color: #fff;
+	box-shadow: 0 32px 84px rgb(0 10 24 / 62%);
+	overflow: hidden;
+}
+
+.video-modal[data-player-shape="wide"] {
+	width: min(1120px, calc(100vw - 32px));
+}
+
+.video-modal::backdrop {
+	background: rgb(4 16 30 / 76%);
+	backdrop-filter: blur(6px);
+}
+
+.video-modal :focus-visible {
+	outline-color: var(--focus-on-band);
+}
+
+.video-modal a {
+	color: #fff;
+	text-decoration-thickness: 1px;
+}
+
+.video-modal a:hover {
+	text-decoration-thickness: 2px;
+}
+
+.video-modal__surface {
+	display: flex;
+	flex-direction: column;
+	max-height: min(90dvh, 780px);
+}
+
+.video-modal__topbar {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex: 0 0 auto;
+	padding: 12px 16px 6px;
+}
+
+.video-modal__close {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 44px;
+	min-height: 44px;
+	padding: 0 14px;
+	border: 1.5px solid rgb(255 255 255 / 28%);
+	border-radius: var(--radius-sm);
+	background: rgb(255 255 255 / 6%);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color 160ms var(--state), border-color 160ms var(--state);
+}
+
+.video-modal__close:hover {
+	border-color: #fff;
+	background: rgb(255 255 255 / 14%);
+}
+
+.video-modal__layout {
+	--modal-player-width: clamp(328px, (min(88dvh, 740px) - 18rem) * 0.8, 372px);
+
+	display: grid;
+	grid-template-columns: var(--modal-player-width) minmax(0, 1fr);
+	gap: 24px 36px;
+	align-items: start;
+	padding: 6px 28px 28px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.video-modal[data-player-shape="wide"] .video-modal__layout {
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+
+.video-modal__media {
+	min-width: 0;
+}
+
+.modal-player {
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+}
+
+.modal-player__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 14px;
+	min-height: 28px;
+}
+
+.video-modal__only {
+	color: var(--on-band-muted);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.video-modal__status {
+	flex-basis: 100%;
+	color: var(--on-band-muted);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.video-modal__status a {
+	font-weight: 700;
+}
+
+.modal-player__frame {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+	border-radius: var(--radius-lg);
+	background: var(--band);
+	container-type: inline-size;
+}
+
+.modal-player__poster {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.modal-player__iframe {
+	position: relative;
+	display: block;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border: 0;
+	color-scheme: light;
+}
+
+.modal-player[data-source="youtube"][data-youtube-shape="tall"] .modal-player__iframe {
+	aspect-ratio: 9 / 16;
+}
+
+.modal-player[data-source="instagram"] .modal-player__iframe {
+	aspect-ratio: auto;
+	height: calc(100cqw * 1.25 + 11rem);
+	min-height: calc(100cqw * 750 / 480);
+}
+
+.video-modal__details {
+	display: grid;
+	gap: 18px;
+	align-content: start;
+	min-width: 0;
+	padding-top: 6px;
+}
+
+.video-modal__series {
+	color: var(--gold);
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+}
+
+.video-modal__title {
+	font-family: var(--display);
+	font-size: clamp(26px, 2.9vw, 38px);
+	font-weight: 800;
+	line-height: 1.08;
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+
+.video-modal__facts {
+	color: var(--on-band-muted);
+	font-size: 15px;
+	font-variant-numeric: tabular-nums;
+}
+
+.video-modal__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.video-modal__caption {
+	display: grid;
+	gap: 12px;
+	max-width: 54ch;
+	color: #eef4fa;
+	font-size: 16px;
+	line-height: 1.55;
+}
+
+.video-modal__steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding-top: 14px;
+	border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+.video-modal__step {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 14px;
+	border: 1.5px solid rgb(255 255 255 / 32%);
+	border-radius: var(--radius-sm);
+	background: rgb(255 255 255 / 6%);
+	color: #fff;
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: border-color 160ms var(--state), background-color 160ms var(--state);
+}
+
+.video-modal__step:hover {
+	border-color: var(--gold);
+	background: rgb(255 255 255 / 12%);
+}
+
+.video-modal__step--next {
+	margin-left: auto;
+}
+
+.video-modal__topics {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding-top: 14px;
+	border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
+.video-modal__topic {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 12px;
+	border: 1px solid rgb(255 255 255 / 22%);
+	border-radius: var(--radius-sm);
+	background: rgb(255 255 255 / 8%);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 160ms var(--state), border-color 160ms var(--state);
+}
+
+.video-modal__topic:hover {
+	border-color: var(--blue);
+	background: var(--blue);
+}
+
+.video-modal__credits {
+	display: grid;
+	gap: 6px;
+	padding-top: 14px;
+	border-top: 1px solid rgb(255 255 255 / 14%);
+	color: var(--on-band-muted);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.video-modal__credits-label {
+	color: #fff;
+	font-weight: 700;
+}
+
+@media (max-width: 799px) {
+	.video-modal,
+	.video-modal[data-player-shape="wide"] {
+		width: calc(100vw - 16px);
+		max-height: 92dvh;
+		border-radius: 12px;
+	}
+
+	.video-modal__surface {
+		max-height: 92dvh;
+	}
+
+	.video-modal__topbar {
+		padding: 10px 12px 6px;
+	}
+
+	.video-modal__layout,
+	.video-modal[data-player-shape="wide"] .video-modal__layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+		padding: 6px 16px 20px;
+	}
+
+	.video-modal__details {
+		gap: 14px;
+		padding-top: 0;
+	}
+
+	.video-modal__step--next {
+		margin-left: 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	@keyframes modal-enter {
+		from {
+			opacity: 0;
+			transform: translateY(14px) scale(0.97);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	.video-modal[open] {
+		animation: modal-enter 240ms var(--ease-spring) both;
+	}
+}

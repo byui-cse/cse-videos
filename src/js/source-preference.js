@@ -6,15 +6,16 @@
 import { onPreferenceChange, readPreference, savePreference } from "./preference.js";
 
 /**
- * @param {{ prefer: (source: string) => void } | null} player this page's player, if it has one
+ * @param {Array<{ prefer: (source: string) => void } | null> | { prefer: (source: string) => void } | null} players active players on this page
  */
-export const initSourcePreference = (player) => {
+export const initSourcePreference = (players) => {
     const control = document.querySelector("[data-source-preference]");
 
     if (!control) {
         return;
     }
 
+    const targets = (Array.isArray(players) ? players : [players]).filter(Boolean);
     const buttons = [...control.querySelectorAll("[data-preference-button]")];
 
     /** @param {string | null} source */
@@ -32,7 +33,9 @@ export const initSourcePreference = (player) => {
         button.addEventListener("click", () => {
             const source = button.getAttribute("data-preference-button") ?? "";
             savePreference(source);
-            player?.prefer(source);
+            for (const target of targets) {
+                target.prefer(source);
+            }
         });
     }
 };
