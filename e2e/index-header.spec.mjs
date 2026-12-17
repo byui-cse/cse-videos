@@ -9,8 +9,6 @@ after(async () => { await site?.close(); });
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const shown = (page) => page.locator("[data-video-list] > li:not([hidden])");
-const multiTag = Object.entries(videos.flatMap((video) => video.tags).reduce((counts, tag) => ({ ...counts, [tag]: (counts[tag] ?? 0) + 1 }), {}))
-    .find(([tag, count]) => count > 1 && !videos.filter((video) => video.tags.includes(tag)).every((video) => video.series === tag))[0];
 
 for (const reducedMotion of ["reduce", "no-preference"]) {
     test(`on a phone a sent search brings its results on screen (${reducedMotion} motion)`, async (t) => {
@@ -58,10 +56,10 @@ test("changing the order says the new order, not only the count", async (t) => {
     await order.selectOption("oldest");
     assert.match(await announcer.textContent(), /^Oldest first, \d+ of \d+ videos match “portfolio”$/);
 
-    // A topic page says it too.
-    await page.goto(`/tags/${multiTag}/`);
+    // With a topic filter the order comes before the topic count.
+    await page.goto("/?topic=projects");
     await page.getByRole("combobox", { name: "Order" }).selectOption("oldest");
-    assert.match(await page.locator("[data-announce]").textContent(), /^Oldest first, \d+ videos/);
+    assert.match(await page.locator("[data-announce]").textContent(), /^Oldest first, \d+ videos in Projects$/);
 });
 
 test("the home grid draws every video uniformly and aligns each row's card feet", async (t) => {
@@ -95,7 +93,7 @@ test("the home grid draws every video uniformly and aligns each row's card feet"
 for (const width of [320, 390, 699]) {
     test(`the header's search button is on a phone at ${width} px and goes to the field`, async (t) => {
         const { page } = await site.page(t, { ...PHONE, viewport: { width, height: 740 } });
-        await page.goto(`/tags/${multiTag}/`);
+        await page.goto("/contact/");
         const button = page.getByRole("link", { name: "Search the videos" });
         assert.equal(await button.isVisible(), true);
         const box = await button.boundingBox();
@@ -122,7 +120,7 @@ test("on the home page the phone's search button focuses the field in place", as
 for (const width of [320, 390]) {
     test(`every link in the header is a 44 px target on a ${width} px touch screen`, async (t) => {
         const { page } = await site.page(t, { ...PHONE, viewport: { width, height: 740 } });
-        await page.goto("/wall/");
+        await page.goto("/contact/");
         const small = await page.locator(".site-header a").evaluateAll((links) => links
             .filter((link) => link.getClientRects().length > 0 && !link.classList.contains("skip-link"))
             .map((link) => ({ text: link.textContent.trim(), box: link.getBoundingClientRect() }))
@@ -148,7 +146,7 @@ for (const { viewport, touch, chrome } of [
 ]) {
     test(`the header is ${chrome} px, as --chrome says, at ${viewport.width}x${viewport.height}${touch ? " on a touch screen" : ""}`, async (t) => {
         const { page } = await site.page(t, { viewport, ...(touch && { hasTouch: true, isMobile: viewport.width < 1000 }) });
-        await page.goto("/wall/");
+        await page.goto("/contact/");
         await page.evaluate(() => document.fonts.ready);
         const header = await page.evaluate(() => ({
             height: document.querySelector(".site-header").getBoundingClientRect().height,
@@ -186,7 +184,7 @@ for (const viewport of [
 ]) {
     test(`the footer's columns line up and its wordmark stays under every page's title at ${viewport.width}x${viewport.height}`, async (t) => {
         const { page } = await site.page(t, { viewport });
-        for (const route of ["/", "/wall/", "/tags/", `/tags/${multiTag}/`, `/videos/${videos[0].id}/`, "/missing/"]) {
+        for (const route of ["/", "/contact/", `/videos/${videos[0].id}/`, "/missing/"]) {
             await page.goto(route);
             await page.evaluate(() => document.fonts.ready);
             const footer = await page.evaluate(() => {

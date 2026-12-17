@@ -46,7 +46,7 @@ test("typing filters, updates the address, and Enter focuses the heading", async
     assert.equal(await page.locator("#listing-heading").evaluate((node) => node === document.activeElement), true);
 });
 
-test("deep links restore search and order through directory redirects", async (t) => {
+test("deep links restore search, topic filter, and order", async (t) => {
     const { page } = await site.page(t);
     await page.goto("/?q=portfolio&sort=oldest");
     assert.equal(await page.getByRole("searchbox").inputValue(), "portfolio");
@@ -55,30 +55,10 @@ test("deep links restore search and order through directory redirects", async (t
     assert.ok(order.length > 1 && order.length < videos.length);
     assert.deepEqual(order, [...order].sort((a, b) => b - a));
 
-    // A topic page keeps its order in the address too.
-    await page.goto("/tags/projects?sort=oldest");
-    assert.equal(new URL(page.url()).pathname, "/tags/projects/");
-    assert.equal(new URL(page.url()).search, "?sort=oldest");
+    await page.goto("/?topic=projects&sort=oldest");
+    assert.equal(await page.locator('[data-topic-chip="projects"]').getAttribute("aria-current"), "true");
     assert.equal(await page.getByRole("combobox", { name: "Order" }).inputValue(), "oldest");
-    assert.equal(await page.getByRole("heading", { level: 2 }).first().textContent(), "Oldest first");
-
-    // The series is always in part order: no order menu, and a ?sort= is dropped.
-    for (const sort of ["oldest", "newest"]) {
-        await page.goto(`/tags/${seriesTag}?sort=${sort}`);
-        assert.equal(new URL(page.url()).pathname, `/tags/${seriesTag}/`);
-        assert.equal(new URL(page.url()).search, "", sort);
-        assert.equal(await page.getByRole("combobox").count(), 0, sort);
-        assert.deepEqual(await shownIds(page), partOrder, sort);
-    }
-});
-
-test("the series tag page starts at Part 1 with and without JavaScript", async (t) => {
-    for (const javaScriptEnabled of [true, false]) {
-        const { page } = await site.page(t, { javaScriptEnabled });
-        await page.goto(`/tags/${seriesTag}/`);
-        assert.deepEqual(await shownIds(page), partOrder, `JavaScript ${javaScriptEnabled ? "on" : "off"}`);
-        assert.equal(new URL(page.url()).search, "");
-    }
+    assert.equal(await page.locator("#listing-heading").textContent(), "Projects");
 });
 
 test("clearing the input and the empty-results link restore all videos", async (t) => {
@@ -102,25 +82,6 @@ test("without JavaScript every video remains linked and search stays hidden", as
     await page.goto("/");
     assert.deepEqual(await ids(page), expectedIds(videos));
     assert.equal(await page.locator("[data-search-form]").isVisible(), false);
-});
-
-test("tag index includes every tag and count, and Career Quest has exactly its videos", async (t) => {
-    const { page } = await site.page(t);
-    const tags = [...new Set(videos.flatMap((item) => item.tags))];
-    await page.goto("/tags/");
-    const main = page.getByRole("main");
-    assert.equal(await main.getByRole("link").count(), tags.length);
-    for (const slug of tags) {
-        const name = tagNames[slug] ?? slug[0].toUpperCase() + slug.slice(1).replaceAll("-", " ");
-        const link = main.getByRole("link", { name, exact: true });
-        assert.equal(await link.getAttribute("href"), `${slug}/`);
-        const count = videos.filter((item) => item.tags.includes(slug)).length;
-        const row = main.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
-        assert.match(await row.textContent(), new RegExp(`\\b${count} video${count === 1 ? "" : "s"}\\b`));
-    }
-    assert.ok(seriesVideos.length > 0);
-    assert.equal((await page.goto(`/tags/${seriesTag}/`)).status(), 200);
-    assert.deepEqual(await ids(page), expectedIds(seriesVideos));
 });
 
 test("Instagram embed expands as a modal and Escape restores focus", async (t) => {
@@ -211,11 +172,13 @@ test("on a phone the link button opens the share sheet, and closing it copies no
     assert.deepEqual(await page.evaluate(() => window.copied), []);
 });
 
-test("the back link returns to the search that led to the video, even after the skip link", async (t) => {
+test("the back link on a video page returns to the search that led to it, even after the skip link", async (t) => {
     const { page } = await site.page(t);
     await page.goto("/?q=portfolio");
     const results = page.url();
-    await cards(page).first().getByRole("link").click();
+    const targetHref = await cards(page).first().getByRole("link").getAttribute("href");
+    // Navigate directly (matching non-modal / referrer arrival) so the video page sees the search referrer.
+    await page.evaluate((href) => { window.location.assign(href); }, targetHref);
     await page.waitForURL(/\/videos\/[\w-]+\/$/);
     const back = page.locator("[data-back]");
     assert.equal(await back.textContent(), "Back to results");
@@ -239,10 +202,11 @@ test("the back link returns to the search that led to the video, even after the 
 
 test("a second click on the back link while leaving goes back only once", async (t) => {
     const { page } = await site.page(t);
-    await page.goto("/tags/");
+    await page.goto("/contact/");
     await page.goto("/?q=portfolio");
     const results = page.url();
-    await cards(page).first().getByRole("link").click();
+    const targetHref = await cards(page).first().getByRole("link").getAttribute("href");
+    await page.evaluate((href) => { window.location.assign(href); }, targetHref);
     await page.waitForURL(/\/videos\/[\w-]+\/$/);
     await page.locator("[data-back]").evaluate((link) => {
         link.click();
@@ -253,16 +217,10 @@ test("a second click on the back link while leaving goes back only once", async 
     assert.equal(page.url(), results);
 });
 
-test("the back link names the tag page it returns to, and links home when opened directly", async (t) => {
+test("the back link on a direct video page links home", async (t) => {
     const { page } = await site.page(t);
-    await page.goto(`/tags/${seriesTag}/`);
-    await page.locator(`[data-video-list] a[href$="/videos/${partOrder[0]}/"]`).click();
-    await page.waitForURL(`**/videos/${partOrder[0]}/`);
-    const back = page.locator("[data-back]");
-    assert.equal(await back.textContent(), `Back to ${tagNames[seriesTag]}`);
-    assert.equal(await back.evaluate((link) => link.href), `${site.origin}/tags/${seriesTag}/`);
-
     await page.goto(videoPath);
+    const back = page.locator("[data-back]");
     assert.equal(await back.textContent(), "All videos");
     assert.equal(await back.evaluate((link) => link.href), `${site.origin}/`);
 });
@@ -271,7 +229,8 @@ test("a Cmd or Ctrl+click on the back link opens it in a new tab and leaves this
     const { page, context } = await site.page(t);
     await page.goto("/?q=portfolio");
     const results = page.url();
-    await cards(page).first().getByRole("link").click();
+    const targetHref = await cards(page).first().getByRole("link").getAttribute("href");
+    await page.evaluate((href) => { window.location.assign(href); }, targetHref);
     await page.waitForURL(/\/videos\/[\w-]+\/$/);
     const here = page.url();
     const length = await page.evaluate(() => history.length);
@@ -362,7 +321,7 @@ test("unknown paths serve the 404 page with a working home link", async (t) => {
     assert.equal(page.url(), `${site.origin}/`);
 });
 
-for (const route of ["/", "/wall/", "/tags/", `/tags/${seriesTag}/`, videoPath]) {
+for (const route of ["/", "/contact/", videoPath]) {
     test(`no page or console errors on ${route}`, async (t) => {
         const { page, aborted } = await site.page(t);
         const errors = [];
@@ -380,7 +339,7 @@ for (const route of ["/", "/wall/", "/tags/", `/tags/${seriesTag}/`, videoPath])
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 320, height: 640 }]) {
-    for (const route of ["/", "/wall/", "/tags/", videoPath]) {
+    for (const route of ["/", "/contact/", videoPath]) {
         test(`no horizontal overflow at ${viewport.width}x${viewport.height} on ${route}`, async (t) => {
             const { page } = await site.page(t, { viewport });
             await page.goto(route);
@@ -391,7 +350,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }
     }
 }
 
-test("the hero showcases three whole, distinct reels that link directly to their videos", async (t) => {
+test("the hero showcases three whole, distinct reels and links to Be in a video", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
     await page.goto("/");
     const links = page.locator("[data-showcase] .showcase__link");
@@ -399,10 +358,9 @@ test("the hero showcases three whole, distinct reels that link directly to their
     const hrefs = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
     assert.equal(new Set(hrefs).size, 3);
     assert.ok(hrefs.every((href) => /^\.\/videos\/[\w-]+\/$/.test(href)), JSON.stringify(hrefs));
-    const open = page.getByRole("link", { name: "Open video wall" });
-    await open.click();
-    await page.waitForURL("**/wall/");
-    assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), "Video wall");
+    await page.locator(".hero__links").getByRole("link", { name: "Be in a video" }).click();
+    await page.waitForURL("**/contact/");
+    assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), "Be in a CSE video");
 });
 
 test("inline topic chips filter the home catalog live, update ?topic=, and work with search", async (t) => {
@@ -418,17 +376,13 @@ test("inline topic chips filter the home catalog live, update ?topic=, and work 
     assert.equal(await cards(page).count(), expected);
     assert.equal(await page.locator("[data-results]").textContent(), `${expected} videos in Getting an internship`);
 
-    // Deep-linking restores the topic filter and sets the back link to results.
+    // Deep-linking restores the topic filter.
     await page.goto("/?topic=projects");
     const projectCount = videos.filter((v) => v.tags.includes("projects")).length;
     assert.equal(await cards(page).count(), projectCount);
     assert.equal(await page.locator('[data-topic-chip="projects"]').getAttribute("aria-current"), "true");
-    await cards(page).first().getByRole("link").click();
-    await page.waitForURL(/\/videos\/[\w-]+\/$/);
-    assert.equal(await page.locator("[data-back]").textContent(), "Back to results");
 
     // Clicking All restores the full catalog and drops ?topic=.
-    await page.goto("/?topic=internships");
     await page.locator('[data-topic-chip=""]').click();
     assert.equal(new URL(page.url()).searchParams.get("topic"), null);
     assert.equal(await cards(page).count(), videos.length);
@@ -441,35 +395,20 @@ test("clicking through the site raises no errors, view transitions included", as
     const settle = () => page.waitForTimeout(450);
 
     await page.goto("/");
-    await page.getByRole("link", { name: "Topics", exact: true }).first().click();
-    await page.waitForURL("**/tags/");
-    await settle();
-    await page.getByRole("main").getByRole("link", { name: tagNames[seriesTag], exact: true }).click();
-    await page.waitForURL(`**/tags/${seriesTag}/`);
-    await settle();
-    await cards(page).first().getByRole("link").click();
-    await page.waitForURL(`**/videos/${partOrder[0]}/`);
-    await settle();
-    await page.locator("[data-back]").click();
-    await page.waitForURL(`**/tags/${seriesTag}/`);
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Be in a video" }).click();
+    await page.waitForURL("**/contact/");
     await settle();
     await page.getByRole("link", { name: "CSE Videos" }).first().click();
     await page.waitForURL(`${site.origin}/`);
     await settle();
     await cards(page).nth(2).getByRole("link").first().click();
+    await page.locator("[data-video-modal]").waitFor({ state: "visible" });
+    await page.locator("[data-modal-close]").click();
+    await page.locator("[data-video-modal]").waitFor({ state: "hidden" });
+    await page.goto(videoPath);
+    await settle();
+    await page.locator(".more a").first().click();
     await page.waitForURL(/\/videos\/[\w-]+\/$/);
-    await settle();
-    await page.goBack();
-    await page.waitForURL(`${site.origin}/`);
-    await settle();
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Video wall" }).click();
-    await page.waitForURL("**/wall/");
-    await settle();
-    await page.getByRole("list", { name: "Every video" }).getByRole("link").nth(17).click();
-    await page.waitForURL(/\/videos\/[\w-]+\/$/);
-    await settle();
-    await page.goBack();
-    await page.waitForURL("**/wall/");
     await settle();
     assert.deepEqual(errors, []);
 });
@@ -531,259 +470,20 @@ test("a search closes up the index uniformly and leaves the showcase reels intac
     assert.equal(await page.locator("[data-showcase] .showcase__link").count(), 3);
 });
 
-test("the video wall lights what a search matches, echoes included, and keeps the search in the address", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto("/wall/");
-    assert.equal(await page.getByRole("list", { name: "Every video" }).getByRole("link").count(), videos.length);
-    const input = page.getByRole("searchbox", { name: "Search videos" });
-    await input.fill("portfolio");
-    const expected = await page.locator("[data-wall-page] [data-search]").evaluateAll((items) => items
-        .filter((item) => item.dataset.search.split(" ").some((word) => word.startsWith("portfolio")))
-        .map((item) => item.dataset.id).sort());
-    assert.ok(expected.length > 0 && expected.length < videos.length);
-    const lit = await page.locator("[data-wall-page] .is-match").evaluateAll((items) => [...new Set(items.map((item) => item.dataset.id))].sort());
-    assert.deepEqual(lit, expected);
-    // Every copy of a match is lit, and every other still is dimmed.
-    const copies = await page.locator("[data-wall-page] [data-id]").evaluateAll((items, ids) => items.filter((item) => ids.includes(item.dataset.id)).length, expected);
-    const stills = await page.locator("[data-wall-page] [data-id]").count();
-    assert.ok(copies > expected.length);
-    assert.equal(await page.locator("[data-wall-page] .is-match").count(), copies);
-    assert.equal(await page.locator("[data-wall-page] .is-dim").count(), stills - copies);
-    await page.waitForFunction((node) => getComputedStyle(node).opacity === "1", await page.locator("[data-wall-page] .is-match .wall__edge").first().elementHandle());
-    assert.equal(await page.locator("[data-results]").textContent(), `${expected.length} of ${videos.length} videos match “portfolio”`);
-    assert.equal(new URL(page.url()).searchParams.get("q"), "portfolio");
-    assert.equal(await page.title(), "“portfolio” | Video wall | CSE Videos");
-    // Only the matches are left for the keyboard and screen readers.
-    const list = page.getByRole("list", { name: "Every video" });
-    assert.equal(await list.getByRole("listitem").count(), expected.length);
-    await input.focus();
-    await page.keyboard.press("Tab");
-    assert.ok(expected.includes(await page.evaluate(() => document.activeElement.closest("[data-id]")?.dataset.id)));
-    // Enter goes to the first match.
-    await input.focus();
-    await input.press("Enter");
-    const first = await page.evaluate(() => document.activeElement.closest("[data-id]")?.dataset.id);
-    assert.ok(expected.includes(first));
-
-    await page.goto("/wall?q=portfolio");
-    assert.equal(new URL(page.url()).pathname, "/wall/");
-    assert.equal(await input.inputValue(), "portfolio");
-    assert.equal(await page.locator("[data-wall-page] .is-match").count(), copies);
-
-    await input.fill("");
-    assert.equal(await page.locator("[data-wall-page] .is-match, [data-wall-page] .is-dim").count(), 0);
-    assert.equal(await page.locator("[data-results]").textContent(), libraryLine(videos));
-    assert.equal(new URL(page.url()).search, "");
-    assert.equal(await list.getByRole("listitem").count(), videos.length);
-    assert.equal(await page.locator("[data-wall-page] [data-search] a[tabindex]").count(), 0);
-
-    await input.fill("zzzz");
-    assert.equal(await page.locator("[data-results]").textContent(), "No videos match “zzzz”");
-    assert.equal(await page.locator("[data-wall-page] .is-match").count(), 0);
+test("the search hint fits its field at 320 px on /", async (t) => {
+    const { page } = await site.page(t, { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const fit = await page.evaluate(() => {
+        const input = document.querySelector("#search");
+        const style = getComputedStyle(input);
+        const context = document.createElement("canvas").getContext("2d");
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return { text: context.measureText(input.placeholder).width, room };
+    });
+    assert.ok(fit.text <= fit.room, JSON.stringify(fit));
 });
-
-test("on the video wall the search comes first, then a link for every video, captioned when focused", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto("/wall/");
-    const list = page.getByRole("list", { name: "Every video" });
-    assert.equal(await list.getByRole("listitem").count(), videos.length);
-    assert.equal(await page.locator("[data-wall-page] .wall__still--echo a").evaluateAll((links) => links.every((link) => link.tabIndex === -1)), true);
-
-    await page.getByRole("searchbox", { name: "Search videos" }).focus();
-    await page.keyboard.press("Tab");
-    const focused = page.locator(":focus");
-    assert.equal(await focused.evaluate((node) => node.matches("[data-wall-page] .wall__link")), true);
-    const id = await focused.evaluate((node) => node.closest("[data-id]").dataset.id);
-    const title = smartQuotes(videos.find((item) => item.id === id).title);
-    assert.equal(await list.getByRole("link", { name: title, exact: true }).count(), 1);
-    // The strip names the focused still.
-    const label = page.locator("[data-wall-caption]");
-    await page.waitForFunction((node) => getComputedStyle(node).opacity === "1", await label.elementHandle());
-    assert.equal(await label.textContent(), title);
-
-    // The header's search button comes back to this page's field.
-    await page.locator("[data-search-button]").click();
-    assert.equal(await page.evaluate(() => document.activeElement.matches("[data-search-input]")), true);
-    assert.equal(new URL(page.url()).pathname, "/wall/");
-});
-
-const WALL_VIEWPORTS = [
-    { width: 2560, height: 1440 }, { width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1440, height: 2560 },
-    { width: 1366, height: 657 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }, { width: 1024, height: 700 },
-    { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 375, height: 667 }, { width: 360, height: 640 }, { width: 320, height: 568 }
-];
-
-for (const viewport of WALL_VIEWPORTS) {
-    test(`the video wall fills its stage and shows every video whole at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport });
-        await page.goto("/wall/");
-        const result = await page.evaluate(() => {
-            const area = document.querySelector(".wall-stage__area").getBoundingClientRect();
-            const columns = new Map();
-            const cut = [];
-
-            for (const still of document.querySelectorAll("[data-wall-page] > li")) {
-                const box = still.getBoundingClientRect();
-                const key = Math.round(box.left);
-                const column = columns.get(key) ?? { top: Infinity, bottom: -Infinity };
-                columns.set(key, { top: Math.min(column.top, box.top), bottom: Math.max(column.bottom, box.bottom) });
-
-                if (!still.classList.contains("wall__still--echo") && (box.top < area.top - 1 || box.bottom > area.bottom + 1)) {
-                    cut.push(still.dataset.id);
-                }
-            }
-
-            return {
-                short: [...columns].filter(([, column]) => column.top > area.top + 1 || column.bottom < area.bottom - 1).map(([left]) => left),
-                cut
-            };
-        });
-        assert.deepEqual(result.short, [], "columns that stop short of the wall's edges");
-        assert.deepEqual(result.cut, [], "videos whose own still is cut off");
-    });
-}
-
-for (const { viewport, deviceScaleFactor = 1 } of [
-    { viewport: { width: 1440, height: 900 } }, { viewport: { width: 1024, height: 768 } }, { viewport: { width: 375, height: 667 } },
-    { viewport: { width: 667, height: 375 } }, { viewport: { width: 683, height: 384 }, deviceScaleFactor: 2 }, { viewport: { width: 640, height: 360 }, deviceScaleFactor: 2 }
-]) {
-    test(`on the video wall every focused still is whole on screen and clear of the strip at ${viewport.width}x${viewport.height}@${deviceScaleFactor}`, async (t) => {
-        const { page } = await site.page(t, { viewport, deviceScaleFactor });
-        await page.goto("/wall/");
-        const hidden = await page.evaluate(async () => {
-            const bad = [];
-
-            for (const link of document.querySelectorAll("[data-wall-page] [data-search] a")) {
-                link.focus();
-                await new Promise((resolve) => requestAnimationFrame(resolve));
-                const box = link.getBoundingClientRect();
-                const middle = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-
-                if (box.top < -1 || box.bottom > innerHeight + 1 || !link.contains(middle)) {
-                    bad.push(link.closest("[data-id]").dataset.id);
-                }
-            }
-
-            return bad;
-        });
-        assert.deepEqual(hidden, []);
-    });
-}
-
-test("on a tall portrait screen the video wall ends with its strip, and the page goes on below", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 2560 } });
-    await page.goto("/wall/");
-    const [stage, strip] = await Promise.all([page.locator(".wall-stage").boundingBox(), page.locator(".band").boundingBox()]);
-    assert.ok(Math.abs(stage.y + stage.height - (strip.y + strip.height)) <= 1, JSON.stringify({ stage, strip }));
-});
-
-test("tabbing to the video wall's search leaves the page where it is", async (t) => {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
-        const { page } = await site.page(t, { viewport });
-        await page.goto("/wall/");
-        for (let step = 0; step < 20 && !(await page.evaluate(() => document.activeElement?.id === "search")); step++) {
-            await page.keyboard.press("Tab");
-        }
-        assert.equal(await page.evaluate(() => document.activeElement.id), "search", `${viewport.width}`);
-        assert.equal(await page.evaluate(() => window.scrollY), 0, `${viewport.width}`);
-    }
-});
-
-for (const { viewport, isMobile = false } of [
-    { viewport: { width: 844, height: 390 }, isMobile: true }, { viewport: { width: 667, height: 375 }, isMobile: true },
-    { viewport: { width: 720, height: 450 } }, { viewport: { width: 640, height: 400 } }
-]) {
-    test(`on a short screen the video wall's heading and search come first at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport, isMobile, hasTouch: isMobile });
-        await page.goto("/wall/");
-        const heading = await page.getByRole("heading", { level: 1, name: "Video wall" }).boundingBox();
-        const search = await page.getByRole("searchbox", { name: "Search videos" }).boundingBox();
-        assert.ok(heading.y >= 0 && search.y + search.height <= viewport.height, JSON.stringify({ heading, search }));
-    });
-}
-
-for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 1024, height: 1366 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 360, height: 740 }, { width: 320, height: 568 }]) {
-    test(`the video wall's docked strip fits the room the wall leaves it at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport });
-        await page.goto("/wall/");
-        await page.evaluate(() => document.fonts.ready);
-        const room = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--strip")));
-        const heights = [];
-        for (const query of ["", "informational interviews"]) {
-            await page.getByRole("searchbox").fill(query);
-            heights.push(await page.locator(".band").evaluate((node) => node.getBoundingClientRect().height));
-        }
-        assert.ok(heights.every((height) => height <= room), `${heights} > ${room}`);
-        // On a phone it keeps most of the screen for the wall.
-        if (viewport.width < 700) {
-            assert.ok(heights[0] / viewport.height <= 0.21, `${heights[0]}`);
-        }
-    });
-}
-
-for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 320, height: 568 }]) {
-    test(`on a touch screen the strip names the focused still in full, and no caption spills over its neighbours at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport, isMobile: true, hasTouch: true });
-        await page.goto("/wall/");
-        const input = page.getByRole("searchbox", { name: "Search videos" });
-        await input.fill("interview");
-        await input.press("Enter");
-        const focused = page.locator(":focus");
-        const title = await focused.getAttribute("href").then((href) => smartQuotes(videos.find((item) => href.endsWith(`/${item.id}/`)).title));
-        const label = page.locator("[data-wall-caption]");
-        await page.waitForFunction(([node, text]) => node.textContent === text && getComputedStyle(node).opacity === "1", [await label.elementHandle(), title]);
-        const [still, caption] = await Promise.all([focused.boundingBox(), focused.locator(".wall__caption").boundingBox()]);
-        assert.ok(caption.height <= 1 || (caption.y >= still.y && caption.y + caption.height <= still.y + still.height + 1), JSON.stringify({ still, caption }));
-        assert.ok(still.y >= 0 && still.y + still.height <= viewport.height, JSON.stringify(still));
-
-        // Every title fits the label whole, and the strip keeps to its room.
-        const fit = await label.evaluate((node) => {
-            const room = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--strip"));
-            const cut = [];
-            let tallest = 0;
-
-            for (const name of new Set([...document.querySelectorAll("[data-wall-page] .wall__caption")].map((item) => item.textContent))) {
-                node.textContent = name;
-                if (node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1) {
-                    cut.push(name);
-                }
-                tallest = Math.max(tallest, document.querySelector(".band").getBoundingClientRect().height);
-            }
-
-            return { cut, tall: tallest <= room };
-        });
-        assert.deepEqual(fit, { cut: [], tall: true });
-    });
-}
-
-test("in forced colours a focused still on the video wall shows its ring over the picture", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 }, forcedColors: "active" });
-    await page.goto("/wall/");
-    await page.getByRole("searchbox", { name: "Search videos" }).focus();
-    await page.keyboard.press("Tab");
-    const ring = await page.locator(":focus").evaluate((node) => {
-        const after = getComputedStyle(node, "::after");
-        return { style: after.outlineStyle, width: after.outlineWidth, opacity: after.opacity };
-    });
-    assert.deepEqual(ring, { style: "solid", width: "3px", opacity: "1" });
-});
-
-for (const path of ["/", "/wall/"]) {
-    test(`the search hint fits its field at 320 px on ${path}`, async (t) => {
-        const { page } = await site.page(t, { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
-        await page.goto(path);
-        await page.evaluate(() => document.fonts.ready);
-        const fit = await page.evaluate(() => {
-            const input = document.querySelector("#search");
-            const style = getComputedStyle(input);
-            const context = document.createElement("canvas").getContext("2d");
-            context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-            const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-            return { text: context.measureText(input.placeholder).width, room };
-        });
-        assert.ok(fit.text <= fit.room, JSON.stringify(fit));
-    });
-}
 
 test("the header's search button on another page lands on the hero with its headline in view", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
@@ -796,47 +496,12 @@ test("the header's search button on another page lands on the hero with its head
     assert.ok(title.y >= 0);
 });
 
-test("the video wall's focus ring shows over the still, and the strip keeps naming the focused still", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto("/wall/");
-    await page.getByRole("searchbox", { name: "Search videos" }).focus();
-    await page.keyboard.press("Tab");
-    const focused = page.locator(":focus");
-    assert.equal(await focused.evaluate((node) => getComputedStyle(node, "::after").opacity), "1");
-    const title = await focused.getAttribute("href").then((href) => smartQuotes(videos.find((item) => href.endsWith(`/${item.id}/`)).title));
-    const label = page.locator("[data-wall-caption]");
-    await page.locator("[data-wall-page] [data-search]").nth(20).hover();
-    // Off the wall, onto its strip, which stays on screen however the page scrolled.
-    const strip = await page.locator(".band__title").boundingBox();
-    await page.mouse.move(strip.x + 5, strip.y + 5);
-    await page.waitForFunction(([node, text]) => node.textContent === text && getComputedStyle(node).opacity === "1", [await label.elementHandle(), title]);
-});
-
 test("the hero's search shows the short hint on phones and narrow desktop columns", async (t) => {
     for (const [width, hint] of [[1440, "Try portfolio, interviews, internships..."], [1000, "Search videos..."], [900, "Search videos..."], [760, "Try portfolio, interviews, internships..."], [390, "Search videos..."]]) {
         const { page } = await site.page(t, { viewport: { width, height: 900 } });
         await page.goto("/");
         assert.equal(await page.getByRole("searchbox").getAttribute("placeholder"), hint, `${width}`);
     }
-});
-
-test("a video opened from the video wall links back to it, and to its search", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto("/wall/");
-    await page.getByRole("list", { name: "Every video" }).getByRole("link").nth(17).click();
-    await page.waitForURL(/\/videos\/[\w-]+\/$/);
-    const back = page.locator("[data-back]");
-    assert.equal(await back.textContent(), "Back to the video wall");
-    await back.click();
-    await page.waitForURL("**/wall/");
-
-    await page.goto("/wall/?q=portfolio");
-    await page.locator("[data-wall-page] [data-search].is-match a").first().click();
-    await page.waitForURL(/\/videos\/[\w-]+\/$/);
-    assert.equal(await back.textContent(), "Back to results");
-    await back.click();
-    await page.waitForURL("**/wall/?q=portfolio");
-    assert.equal(await page.getByRole("searchbox", { name: "Search videos" }).inputValue(), "portfolio");
 });
 
 for (const viewport of [{ width: 740, height: 360 }, { width: 812, height: 375 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
@@ -881,7 +546,7 @@ for (const viewport of [
 for (const width of [320, 340, 359, 360, 375, 380, 400, 420, 430, 449, 450, 500, 699, 700, 710, 720, 760, 1099, 1100]) {
     test(`the header's links fit on the page in one row, in their keyboard order, at ${width} px`, async (t) => {
         const { page } = await site.page(t, { viewport: { width, height: 800 } });
-        await page.goto("/wall/");
+        await page.goto("/contact/");
         await page.evaluate(() => document.fonts.ready);
         const fit = await page.evaluate(() => {
             const inner = document.querySelector(".masthead__inner").getBoundingClientRect();
@@ -940,9 +605,6 @@ test("with reduced motion nothing drifts, waits or zooms, and every still is in 
     const tile = cards(page).nth(1);
     await tile.getByRole("link").hover();
     assert.equal(await tile.locator("img").evaluate((node) => getComputedStyle(node).transform), "none");
-    await page.goto("/wall/");
-    assert.equal(await page.locator(".wall__veil").first().evaluate((node) => getComputedStyle(node).transitionDuration), "0.18s");
-    assert.equal(await page.locator(".wall__caption").first().evaluate((node) => getComputedStyle(node).transform), "none");
 });
 
 test("the real data has no video on both players, so the header has no player switch", async (t) => {

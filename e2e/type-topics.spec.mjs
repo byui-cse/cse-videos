@@ -6,11 +6,6 @@ let site;
 before(async () => { site = await startSite(); });
 after(async () => { await site?.close(); });
 
-const seriesTag = videos.find((item) => item.series)?.series;
-const smallTag = Object.entries(videos.flatMap((item) => item.tags).reduce((counts, slug) => ({ ...counts, [slug]: (counts[slug] ?? 0) + 1 }), {}))
-    .filter(([slug]) => slug !== seriesTag)
-    .sort((a, b) => a[1] - b[1])[0]?.[0];
-
 const fontSize = (page, selector) => page.locator(selector).first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 
 /**
@@ -66,7 +61,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         const { page } = await site.page(t, { viewport });
         const titles = [];
 
-        for (const route of ["/tags/", `/tags/${seriesTag}/`, `/tags/${smallTag}/`, "/missing/page", `/videos/${videos[0].id}/`]) {
+        for (const route of ["/contact/", "/missing/page", `/videos/${videos[0].id}/`]) {
             await page.goto(route);
             titles.push(await fontSize(page, "main h1"));
         }
@@ -86,33 +81,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 }
 
 for (const width of [320, 360, 390, 414, 520, 700, 1000, 1100, 1180, 1280, 1300, 1440]) {
-    test(`no topic name breaks inside a word at ${width} px`, async (t) => {
+    test(`no topic chip breaks inside a word at ${width} px`, async (t) => {
         const { page } = await site.page(t, { viewport: { width, height: 900 } });
         await page.goto("/");
         await page.evaluate(() => document.fonts.ready);
-        assert.deepEqual(await brokenWords(page, ".topic-row__name"), []);
-        await page.goto("/tags/");
+        assert.deepEqual(await brokenWords(page, ".topic-chip"), []);
+        await page.goto("/missing/page");
         await page.evaluate(() => document.fonts.ready);
-        assert.deepEqual(await brokenWords(page, ".topic__name"), []);
-    });
-}
-
-for (const width of [1440, 1024, 390]) {
-    test(`topic cards on /tags/ share uniform image heights per row at ${width} px`, async (t) => {
-        const { page } = await site.page(t, { viewport: { width, height: 900 } });
-        await page.goto("/tags/");
-        const rows = await page.locator(".topic").evaluateAll((cards) => {
-            const byRow = new Map();
-            for (const card of cards) {
-                const top = Math.round(card.getBoundingClientRect().top);
-                const img = card.querySelector(".topic__image").getBoundingClientRect();
-                byRow.set(top, [...(byRow.get(top) ?? []), Math.round(img.height)]);
-            }
-            return [...byRow.values()];
-        });
-        for (const heights of rows) {
-            assert.equal(new Set(heights).size, 1, JSON.stringify(heights));
-        }
+        assert.deepEqual(await brokenWords(page, ".topic-chip"), []);
     });
 }
 
@@ -122,7 +98,7 @@ for (const options of [{ viewport: { width: 390, height: 844 } }, { viewport: { 
         await page.goto("/");
         const row = page.locator("[data-quest-boards]");
         assert.ok(await row.evaluate((node) => node.scrollWidth > node.clientWidth));
-        await page.locator(".quest__page").focus();
+        await page.locator(".quest__actions button").focus();
         const seen = new Set();
 
         for (let step = 0; step < 12; step += 1) {
@@ -196,7 +172,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
     test(`a row's card feet and Copy links share one line at ${viewport.width} px`, async (t) => {
         const { page } = await site.page(t, { viewport, reducedMotion: "reduce" });
 
-        for (const route of ["/", `/tags/${seriesTag}/`]) {
+        for (const route of ["/", "/?topic=career-quest"]) {
             await page.goto(route);
             await page.evaluate(() => document.fonts.ready);
             await page.locator("[data-show-all]").click({ timeout: 1000 }).catch(() => {});
@@ -255,7 +231,7 @@ for (const width of [320, 390]) {
 
 test("the header's search button lands on the field and leaves no #search in the address", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto(`/tags/${seriesTag}/`);
+    await page.goto("/contact/");
     await page.locator("[data-search-button]").click();
     await page.waitForFunction(() => document.activeElement?.id === "search");
     const url = new URL(await page.evaluate(() => window.location.href));
@@ -280,7 +256,7 @@ for (const width of [390, 1440]) {
                 await context.route(/\.woff2$/, (route) => route.abort());
             }
 
-            for (const route of ["/", "/tags/", "/missing/page", `/tags/${seriesTag}/`]) {
+            for (const route of ["/", "/contact/", "/missing/page"]) {
                 await page.goto(route);
                 await page.evaluate(() => document.fonts.ready);
                 const faces = await page.evaluate(() => [...document.fonts].filter((face) => face.family.endsWith("Fallback")).map((face) => face.status));
@@ -294,14 +270,14 @@ for (const width of [390, 1440]) {
             }
         }
 
-        for (const route of ["/", "/tags/", "/missing/page", `/tags/${seriesTag}/`]) {
+        for (const route of ["/", "/contact/", "/missing/page"]) {
             const diff = heights[`${route} true`].map((h, i) => Math.abs(h - heights[`${route} false`][i]));
             assert.ok(diff.every((d) => d <= 48), `${route}: ${JSON.stringify({ fallback: heights[`${route} true`], webfont: heights[`${route} false`] })}`);
         }
     });
 }
 
-test("the missing page's search goes to the home page's results, and its topics go to their pages", async (t) => {
+test("the missing page's search goes to the home page's results, and its topics filter the home catalog", async (t) => {
     const { page } = await site.page(t);
     await page.goto("/missing/nested/page");
     const search = page.getByRole("searchbox", { name: "Search videos" });
@@ -313,9 +289,10 @@ test("the missing page's search goes to the home page's results, and its topics 
     assert.match(await page.locator("[data-results]").textContent(), /of \d+ videos match/);
 
     await page.goto("/missing/nested/page");
-    const topic = page.locator(".topic-row__link").first();
-    const name = (await topic.textContent()).trim();
+    const topic = page.locator(".topic-chip").first();
+    const href = await topic.getAttribute("href");
     await topic.click();
-    assert.match(new URL(page.url()).pathname, /^\/tags\/[\w-]+\/$/);
-    assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), name);
+    assert.equal(new URL(page.url()).pathname, "/");
+    assert.equal(new URL(page.url()).search, new URL(href, site.origin).search);
+    assert.equal(await page.locator('.topic-chip[aria-current="true"]').count(), 1);
 });
