@@ -19,24 +19,27 @@ import {
 } from "../src/js/state.js";
 
 describe("list address", () => {
-    it("reads the search and order, falling back to newest first", () => {
-        assert.deepEqual(readListParams("?q=%20portfolio%20&sort=oldest"), { query: "portfolio", order: "oldest" });
-        assert.deepEqual(readListParams("?sort=OLDEST"), { query: "", order: "newest" });
-        assert.deepEqual(readListParams("?sort=foo&q="), { query: "", order: "newest" });
-        assert.deepEqual(readListParams(""), { query: "", order: "newest" });
+    it("reads the search, topic, and order, falling back to newest first", () => {
+        assert.deepEqual(readListParams("?q=%20portfolio%20&sort=oldest"), { query: "portfolio", order: "oldest", topic: "" });
+        assert.deepEqual(readListParams("?topic=%20Projects%20&q=robot"), { query: "robot", order: "newest", topic: "projects" });
+        assert.deepEqual(readListParams("?sort=OLDEST"), { query: "", order: "newest", topic: "" });
+        assert.deepEqual(readListParams("?sort=foo&q="), { query: "", order: "newest", topic: "" });
+        assert.deepEqual(readListParams(""), { query: "", order: "newest", topic: "" });
     });
 
     it("writes only what isn't the default and keeps other parameters", () => {
         assert.equal(listUrl("https://x.org/?q=old", "", "newest"), "https://x.org/");
         assert.equal(listUrl("https://x.org/", "c++ & c#", "oldest"), "https://x.org/?q=c%2B%2B+%26+c%23&sort=oldest");
+        assert.equal(listUrl("https://x.org/", "", "newest", "newest", "projects"), "https://x.org/?topic=projects");
+        assert.equal(listUrl("https://x.org/?topic=projects", "", "newest", "newest", ""), "https://x.org/");
         assert.equal(listUrl("https://x.org/tags/ai/?ref=mail", "", "oldest"), "https://x.org/tags/ai/?ref=mail&sort=oldest");
     });
 
     it("uses an oldest-first page default when reading and writing the address", () => {
-        assert.deepEqual(readListParams("", "oldest"), { query: "", order: "oldest" });
-        assert.deepEqual(readListParams("?sort=newest", "oldest"), { query: "", order: "newest" });
-        assert.deepEqual(readListParams("?sort=oldest", "oldest"), { query: "", order: "oldest" });
-        assert.deepEqual(readListParams("?sort=invalid", "oldest"), { query: "", order: "oldest" });
+        assert.deepEqual(readListParams("", "oldest"), { query: "", order: "oldest", topic: "" });
+        assert.deepEqual(readListParams("?sort=newest", "oldest"), { query: "", order: "newest", topic: "" });
+        assert.deepEqual(readListParams("?sort=oldest", "oldest"), { query: "", order: "oldest", topic: "" });
+        assert.deepEqual(readListParams("?sort=invalid", "oldest"), { query: "", order: "oldest", topic: "" });
         assert.equal(listUrl("https://x.org/tags/career-quest/", "", "newest", "oldest"), "https://x.org/tags/career-quest/?sort=newest");
         assert.equal(listUrl("https://x.org/tags/career-quest/?sort=oldest", "", "oldest", "oldest"), "https://x.org/tags/career-quest/");
     });
@@ -48,6 +51,9 @@ describe("list address", () => {
         assert.equal(countText(0, 36, "zzz"), "No videos match “zzz”");
         assert.equal(countText(36, 36, "", "36 videos, 25 minutes in all"), "36 videos, 25 minutes in all");
         assert.equal(countText(5, 36, "port", "36 videos, 25 minutes in all"), "5 of 36 videos match “port”");
+        assert.equal(countText(5, 5, "", "36 videos, 25 minutes in all", "Getting an internship"), "5 videos in Getting an internship");
+        assert.equal(countText(2, 5, "maddie", "36 videos, 25 minutes in all", "Getting an internship"), "2 of 5 videos in Getting an internship match “maddie”");
+        assert.equal(countText(0, 5, "zzz", "36 videos, 25 minutes in all", "Getting an internship"), "No videos in Getting an internship match “zzz”");
         assert.equal(plural(2, "tag"), "2 tags");
     });
 
@@ -70,11 +76,14 @@ describe("sharing", () => {
 describe("back link", () => {
     const here = "https://example.org/videos/portfolio-intro/";
 
-    it("returns to home or a search on home", () => {
+    it("returns to home or a search or topic filter on home", () => {
         assert.deepEqual(backTarget("https://example.org/", here), { href: "https://example.org/", kind: "home" });
         assert.deepEqual(backTarget("https://example.org/?sort=oldest", here), { href: "https://example.org/?sort=oldest", kind: "home" });
         assert.deepEqual(backTarget("https://example.org/?q=portfolio&sort=oldest", here), {
             href: "https://example.org/?q=portfolio&sort=oldest", kind: "results"
+        });
+        assert.deepEqual(backTarget("https://example.org/?topic=projects", here), {
+            href: "https://example.org/?topic=projects", kind: "results"
         });
         assert.deepEqual(backTarget("https://example.org/?q=%20", here), { href: "https://example.org/?q=%20", kind: "home" });
     });

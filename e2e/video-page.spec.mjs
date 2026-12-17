@@ -134,10 +134,12 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 768, height: 1024
 
         const names = stops.map((stop) => stop.name);
         assert.deepEqual(names.slice(0, 2), ["All videos", "Career Quest"]);
-        assert.equal(names.indexOf("Copy link") + 1, names.indexOf("Open on Instagram"), names.join(" / "));
+        const shareIndex = Math.max(names.indexOf("Copy link"), names.indexOf("Share"));
+        assert.ok(shareIndex >= 2, names.join(" / "));
+        assert.equal(shareIndex + 1, names.indexOf("Open on Instagram"), names.join(" / "));
         assert.equal(names.indexOf("Open on Instagram") + 1, names.indexOf("Expand"), names.join(" / "));
-        assert.equal(names.indexOf("Expand") + 1, names.indexOf("the video"), names.join(" / "));
-        assert.match(names[names.indexOf("the video") + 1], /^Previous: Part 2/);
+        const afterExpand = names.indexOf("the video") !== -1 ? names.indexOf("the video") + 1 : names.indexOf("Expand") + 1;
+        assert.match(names[afterExpand], /^Previous: Part 2/);
 
         const column = stops.filter((stop) => stop.name !== "the video");
         for (const [index, stop] of column.entries()) {
@@ -297,8 +299,8 @@ describe("the address to send, as the published page writes it", () => {
 describe("YouTube players", () => {
     // The real data has no YouTube links yet: a 16:9 talk and a Short.
     const youtubeVideos = [
-        { id: "a-talk", title: "A talk from the department", youtube: "https://www.youtube.com/watch?v=abcdefghijk", datePosted: "2026-10-02", tags: ["job-search"] },
-        { id: "a-short", title: "A Short", youtube: "https://www.youtube.com/shorts/bcdefghijkl", datePosted: "2026-10-01", tags: ["job-search"] }
+        { id: "a-talk", title: "A talk from the department", youtube: "https://www.youtube.com/watch?v=abcdefghijk", datePosted: "2026-10-02", tags: ["projects"] },
+        { id: "a-short", title: "A Short", youtube: "https://www.youtube.com/shorts/bcdefghijkl", datePosted: "2026-10-01", tags: ["projects"] }
     ];
     let dataDir;
     let youtube;

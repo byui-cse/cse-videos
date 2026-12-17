@@ -192,22 +192,20 @@ describe("home page", () => {
         assert.match(page, /name="q"/);
     });
 
-    it("puts the headline, a line on the search, the search and the counts beside a card holding the wall", async () => {
+    it("puts the headline, lede, search, and links beside three showcase reels", async () => {
         const page = await read("index.html");
         const hero = page.slice(page.indexOf('<section class="hero"'), page.indexOf('<section class="index"'));
-        assert.match(hero, /<h1 class="hero__title" id="page-title"><span class="hero__line">See what students<\/span> <span class="hero__line hero__line--accent">build at BYU-Idaho<\/span><\/h1>\s*<p class="hero__lede">Student projects, internships and advice from our faculty\.<\/p>\s*<form class="search hero__search"/);
-        assert.match(hero, /<ul class="hero__facts">\s*<li data-results>3 videos<\/li>\s*<li><a href="\.\/tags\/">3 topics<\/a><\/li>\s*<\/ul>/);
-        assert.match(hero, /<div class="hero__media">\s*<div class="hero__card">\s*<ul class="wall wall--card" aria-hidden="true" data-wall>/);
+        assert.match(hero, /<h1 class="hero__title" id="page-title"><span class="hero__line"><span class="hero__line-inner">See what students<\/span><\/span> <span class="hero__line"><span class="hero__line-inner">build at BYU-Idaho<\/span><\/span><\/h1>\s*<p class="hero__lede">Short reels on student projects, internships, and advice from our faculty\.<\/p>\s*<form class="search hero__search"/);
+        assert.match(hero, /<button class="search__submit" type="submit">Search<\/button>/);
+        assert.match(hero, /<span class="hero__count" data-results>3 videos<\/span>/);
+        assert.match(hero, /<ul class="showcase" aria-label="Featured videos" data-showcase>/);
     });
 
-    it("puts the way to the video wall after the card, off its stills, with no label naming a still", async () => {
+    it("links the video wall and department degrees from the hero meta row", async () => {
         const page = await read("index.html");
         const hero = page.slice(page.indexOf('<section class="hero"'), page.indexOf('<section class="index"'));
-        const card = hero.slice(hero.indexOf('<div class="hero__card">'), hero.indexOf('<div class="hero__under">'));
-        assert.ok(!card.includes("hero__open"));
-        assert.match(card, /<\/ul>\s*<\/div>\s*$/);
         assert.ok(!page.includes("data-wall-caption"));
-        assert.match(hero, /<div class="hero__under">\s*<a class="hero__open" href="\.\/wall\/">Open the video wall <svg class="arrow-icon"[^>]*aria-hidden="true"/);
+        assert.match(hero, /<a class="hero__open" href="\.\/wall\/">Open video wall <svg class="arrow-icon"[^>]*aria-hidden="true"/);
         assert.match(hero, /<a class="hero__open" href="https:\/\/www\.byui\.edu\/computer-science-engineering\/">Our degrees <svg class="arrow-icon"/);
     });
 
@@ -218,10 +216,10 @@ describe("home page", () => {
         assert.ok(!page.includes('href=""'));
     });
 
-    it("links each tag page", async () => {
+    it("links each tag page from the inline topic bar", async () => {
         const page = await read("index.html");
-        assert.match(page, /href="\.\/tags\/job-search\/">Job search</);
-        assert.match(page, /href="\.\/tags\/career-quest\/">Career Quest</);
+        assert.match(page, /href="\.\/tags\/job-search\/" data-topic-chip="job-search" data-topic-name="Job search">Job search /);
+        assert.match(page, /href="\.\/tags\/career-quest\/" data-topic-chip="career-quest" data-topic-name="Career Quest">Career Quest /);
     });
 
     it("has sharing details with full addresses", async () => {
@@ -330,15 +328,15 @@ describe("series on other pages", () => {
         const boards = [...section.matchAll(/class="board__link" href="\.\/videos\/([\w-]+)\/"/g)].map((match) => match[1]);
 
         assert.deepEqual(boards, ["quest-part-1", "quest-part-2", "quest-part-3"]);
-        assert.match(section, /3 parts, posted one a day from <time datetime="2026-10-21">October 21<\/time>&nbsp;to&nbsp;<time datetime="2026-10-23">23, 2026<\/time>\. Watch them in order: 1 minute 30 seconds in all\./);
+        assert.match(section, /3 parts, posted one a day from <time datetime="2026-10-21">October 21<\/time>&nbsp;to&nbsp;<time datetime="2026-10-23">23, 2026<\/time>\. Watch in order: 1 minute 30 seconds in all\./);
+        assert.match(section, /<span class="board__part">Part 01<\/span><span class="board__len">0:30<\/span>/);
         assert.match(section, /<span class="board__title">Step 1<\/span>/);
-        assert.match(section, /<span class="board__meta"><time datetime="2026-10-21">Oct 21, 2026<\/time><span aria-hidden="true"> · <\/span><time datetime="PT30S">/);
+        assert.match(section, /<span class="board__meta"><time datetime="2026-10-21">Oct 21, 2026<\/time><\/span>/);
         assert.ok(!section.includes("That is all"));
-        // The series' own page is the last of its actions.
         assert.match(section, /<p class="quest__actions">.*<a class="quest__page" href="\.\/tags\/quest\/">Quest on its own page<\/a><\/p>/);
         assert.ok(!section.includes("quest__end"));
         assert.match(page, /<a class="site-nav__link" href="#quest">Quest<\/a>/);
-        assert.match(page, /<li data-results>5 videos, 2 minutes in all<\/li>/);
+        assert.match(page, /<span class="hero__count" data-results>5 videos, 2 minutes in all<\/span>/);
     });
 
     it("say when a series was posted with its year once, across months and years", () => {
@@ -362,10 +360,10 @@ describe("series on other pages", () => {
         assert.match(page, /<p class="quest__lede">A job search told as a game, in three parts, posted one a day from /);
     });
 
-    it("fold the index on phones after thirteen videos, the lead tile and six full rows, with a button for the rest", () => {
+    it("fold the index on phones after twelve videos (six full rows of two), with a button for the rest", () => {
         const many = Array.from({ length: 14 }, (_, index) => ({ ...lone, id: `v${index}`, title: `Video ${index}` }));
         const page = homePage({ ...site, videos: many, covers: new Map() });
-        assert.match(page, /data-phone-fold="13"/);
+        assert.match(page, /data-phone-fold="12"/);
         assert.match(page, /<p class="index__more" data-show-all-row hidden><button class="button button--light" type="button" data-show-all>Show all 14 videos<\/button><\/p>/);
         assert.ok(!homePage(site).includes("data-show-all"));
     });
@@ -419,34 +417,28 @@ describe("series on other pages", () => {
 
     });
 
-    it("load the card's front stills at once, preload none and hurry none, and leave the rest until a search brings them forward", () => {
+    it("loads the three hero showcase stills eagerly and gives the first one high priority", () => {
         const many = Array.from({ length: CARD_FRONT + 4 }, (_, index) => ({ ...lone, id: `v${index}`, title: `Video ${index}` }));
         const covers = new Map(many.map((video) => [video.id, { width: 480, height: 750 }]));
         const page = homePage({ ...site, videos: many, covers });
-        const wall = page.slice(page.indexOf("data-wall"), page.indexOf("</ul>", page.indexOf("data-wall")));
-        const loading = [...wall.matchAll(/<img [^>]*loading="(\w+)"/g)].map((match) => match[1]);
+        const showcase = page.slice(page.indexOf("data-showcase"), page.indexOf("</ul>", page.indexOf("data-showcase")));
+        const images = [...showcase.matchAll(/<img [^>]*>/g)].map((match) => match[0]);
 
-        assert.deepEqual(loading, [...Array(CARD_FRONT).fill("eager"), ...Array(loading.length - CARD_FRONT).fill("lazy")]);
+        assert.equal(images.length, 3);
+        assert.ok(images.every((img) => img.includes('loading="eager"')));
+        assert.equal(images[0].includes('fetchpriority="high"'), true);
+        assert.equal(images[1].includes("fetchpriority"), false);
         assert.ok(!page.includes('rel="preload" as="image"'));
-        assert.ok(!wall.includes("fetchpriority"));
     });
 
-    it("puts every video on the card once, then echoes to fill it, as plain stills in a fixed shuffle", () => {
+    it("puts three distinct showcase reels in the hero, each linking to its video", () => {
         const page = homePage(site);
-        const wall = page.slice(page.indexOf("data-wall"), page.indexOf("</ul>", page.indexOf("data-wall")));
-        const own = [...wall.matchAll(/<li class="wall__still" data-id="([\w-]+)">/g)].map((match) => match[1]);
-        const all = [...wall.matchAll(/<li class="wall__still(?: wall__still--echo)?" data-id="([\w-]+)">/g)].map((match) => match[1]);
+        const showcase = page.slice(page.indexOf("data-showcase"), page.indexOf("</ul>", page.indexOf("data-showcase")));
+        const ids = [...showcase.matchAll(/href="\.\/videos\/([\w-]+)\/"/g)].map((match) => match[1]);
 
-        assert.deepEqual([...own].sort(), videos.map((video) => video.id).sort());
-        assert.equal(all.length, CARD_STILLS);
-        assert.deepEqual(all.slice(0, videos.length), own);
-        assert.deepEqual(all, [...homePage(site).matchAll(/<li class="wall__still(?: wall__still--echo)?" data-id="([\w-]+)">/g)].map((match) => match[1]));
-        // The card is a still picture: no links, no captions, hidden from
-        // screen readers. The index has every video.
-        assert.match(page, /<ul class="wall wall--card" aria-hidden="true" data-wall>/);
-        assert.ok(!wall.includes("<a "));
-        assert.ok(!wall.includes("wall__caption"));
-        assert.ok(!page.includes("Skip past the wall"));
+        assert.equal(ids.length, 3);
+        assert.equal(new Set(ids).size, 3);
+        assert.ok(!ids.includes(other.id));
     });
 });
 

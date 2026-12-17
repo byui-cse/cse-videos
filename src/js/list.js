@@ -1,20 +1,17 @@
 /**
- * Search and sort for a grid of videos. Everything lives in the address, so a
- * search like ?q=portfolio&sort=oldest can be shared as a link, and the grid
- * closes up around what is left. The home page's hero stays as it is: a
- * search changes only the list. On a phone the home page's index opens on
- * its first few videos with a button for the rest; a search always looks
- * through all of them.
+ * Search, inline topic filtering, and sort for a grid of videos. Everything
+ * lives in the address (?q=, ?topic=, ?sort=), so any filtered view can be
+ * shared as a link, and the grid FLIP-animates smoothly around what stays.
  */
 import { matches } from "./search.js";
-import { countText, listUrl, orderText, readListParams } from "./state.js";
+import { countText, isPlainClick, listUrl, orderText, readListParams } from "./state.js";
 
-const EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**
- * Runs `change`, then slides every card that stayed from where it was to
- * where it is now, and fades in the ones that appeared or changed size.
- * Cards that leave go at once. Under reduced motion, just the change.
+ * Runs `change`, then smoothly slides every surviving card from its old box
+ * to its new box and staggers newly revealed cards upward into place.
+ * Under reduced motion, runs `change` immediately.
  * @param {HTMLElement[]} cards
  * @param {() => void} change
  */
@@ -24,7 +21,6 @@ const closeUp = (cards, change) => {
         return;
     }
 
-    // Measured where they show now, mid-slide included, then put at rest.
     const before = new Map(cards.filter((card) => !card.hidden).map((card) => [card, card.getBoundingClientRect()]));
 
     for (const card of cards) {
@@ -35,6 +31,8 @@ const closeUp = (cards, change) => {
 
     change();
 
+    let entered = 0;
+
     for (const card of cards) {
         if (card.hidden) {
             continue;
@@ -44,11 +42,22 @@ const closeUp = (cards, change) => {
         const now = card.getBoundingClientRect();
 
         if (!was || Math.abs(was.width - now.width) > 1) {
-            card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "linear" });
+            const delay = Math.min(entered * 22, 220);
+            entered += 1;
+            card.animate(
+                [
+                    { opacity: 0, transform: "translateY(14px) scale(0.97)" },
+                    { opacity: 1, transform: "none" }
+                ],
+                { duration: 280, delay, easing: EASE, fill: "backwards" }
+            );
         } else if (was.left !== now.left || was.top !== now.top) {
             card.animate(
-                [{ transform: `translate(${was.left - now.left}px, ${was.top - now.top}px)` }, { transform: "none" }],
-                { duration: 240, easing: EASE }
+                [
+                    { transform: `translate(${was.left - now.left}px, ${was.top - now.top}px)` },
+                    { transform: "none" }
+                ],
+                { duration: 340, easing: EASE }
             );
         }
     }
@@ -65,25 +74,26 @@ export const initList = () => {
         card: /** @type {HTMLElement} */ (card),
         id: card.getAttribute("data-id") ?? "",
         words: (card.getAttribute("data-search") ?? "").split(" "),
+        tags: (card.getAttribute("data-tags") ?? "").split(",").filter(Boolean),
         order: Number(card.getAttribute("data-order"))
     }));
     const input = /** @type {HTMLInputElement | null} */ (document.querySelector("[data-search-input]"));
     const sort = /** @type {HTMLSelectElement | null} */ (document.querySelector("[data-sort]"));
+    const topicChips = /** @type {HTMLAnchorElement[]} */ ([...document.querySelectorAll("[data-topic-chip]")]);
+    const topicNames = new Map(
+        topicChips
+            .filter((chip) => chip.dataset.topicChip)
+            .map((chip) => [chip.dataset.topicChip ?? "", chip.dataset.topicName ?? chip.textContent?.trim() ?? ""])
+    );
     const results = document.querySelector("[data-results]");
     const empty = document.querySelector("[data-empty]");
     const heading = document.getElementById("listing-heading");
     const headingText = heading?.textContent ?? "";
-    // What the count says with no search, as the build wrote it.
     const restText = results?.textContent ?? undefined;
     const baseTitle = document.title;
     const defaultOrder = list.dataset.defaultOrder === "oldest" ? "oldest" : "newest";
-    // A grid with a lead tile draws its newest video two by two, and gives
-    // the browser the bigger size for its still. Only the plain list has one:
-    // in a search or the other order the first video isn't the newest.
     const { leadSizes, tileSizes } = list.dataset;
-    // The build writes the cards in the list's default order.
     let shownOrder = defaultOrder;
-    // How many videos a phone shows before "Show all"; 0 shows them all.
     const foldAt = Number(list.dataset.phoneFold) || 0;
     let foldIndex = foldAt;
     const showAllRow = document.querySelector("[data-show-all-row]");
@@ -91,6 +101,7 @@ export const initList = () => {
     let unfolded = false;
 
     const params = readListParams(window.location.search, defaultOrder);
+    let activeTopic = topicNames.has(params.topic) ? params.topic : "";
 
     if (input) {
         input.value = params.query;
@@ -100,13 +111,20 @@ export const initList = () => {
         sort.value = params.order;
     }
 
+    const syncChips = () => {
+        for (const chip of topicChips) {
+            const slug = chip.dataset.topicChip ?? "";
+            if (slug === activeTopic) {
+                chip.setAttribute("aria-current", "true");
+            } else {
+                chip.removeAttribute("aria-current");
+            }
+        }
+    };
+
     const announcer = document.querySelector("[data-announce]");
     let announceTimer;
 
-    // The visible count changes right away. The screen reader copy waits for
-    // a pause in typing, so it reads one result instead of one per key, and
-    // stays quiet when the page first loads. It can say more than the count,
-    // like the new order.
     const announce = (text, when, spoken = text) => {
         clearTimeout(announceTimer);
 
@@ -128,7 +146,7 @@ export const initList = () => {
     };
 
     /**
-     * @param {boolean} plain no search, and the list's own order
+     * @param {boolean} plain no search, no topic filter, and the list's own order
      */
     const markLead = (plain) => {
         if (!leadSizes || !tileSizes) {
@@ -156,14 +174,15 @@ export const initList = () => {
      */
     const update = ({ announce: when = "now", animate = false, reordered = false } = {}) => {
         const query = input ? input.value.trim() : "";
-        // A list without the menu, like a series, keeps its own order.
         const order = sort ? (sort.value === "oldest" ? "oldest" : "newest") : defaultOrder;
-        const folded = foldAt > 0 && !unfolded && query === "";
-        // The fold counts the lead tile, two rows high, as one video. The
-        // other order has no lead tile, so it folds one sooner and still ends
-        // on a full row.
-        foldIndex = order === defaultOrder ? foldAt : Math.max(0, foldAt - 1);
+        const topicName = activeTopic ? (topicNames.get(activeTopic) ?? "") : "";
+        const filtered = query !== "" || activeTopic !== "";
+        const folded = foldAt > 0 && !unfolded && !filtered;
+        foldIndex = foldAt;
         let shown = 0;
+        let poolTotal = 0;
+
+        syncChips();
 
         const change = () => {
             if (order !== shownOrder) {
@@ -173,15 +192,19 @@ export const initList = () => {
             }
 
             shown = 0;
+            poolTotal = 0;
 
-            for (const { card, words } of cards) {
-                const show = matches(words, query);
+            for (const { card, words, tags } of cards) {
+                const inTopic = activeTopic === "" || tags.includes(activeTopic);
+                poolTotal += inTopic ? 1 : 0;
+                const show = inTopic && matches(words, query);
                 card.hidden = !show;
+                if (show && (animate || filtered || unfolded || order !== defaultOrder)) {
+                    card.classList.remove("is-scroll-waiting");
+                }
                 shown += show ? 1 : 0;
             }
 
-            // Past the fold the rest wait for "Show all" (CSS hides them on
-            // phones only).
             [...list.children].forEach((card, index) => {
                 card.classList.toggle("tile--folded", folded && index >= foldIndex);
             });
@@ -190,7 +213,7 @@ export const initList = () => {
                 showAllRow.hidden = !folded;
             }
 
-            markLead(query === "" && order === defaultOrder);
+            markLead(!filtered && order === defaultOrder);
         };
 
         if (animate) {
@@ -199,41 +222,37 @@ export const initList = () => {
             change();
         }
 
-        const count = countText(shown, cards.length, query, restText);
+        const count = countText(shown, activeTopic ? poolTotal : cards.length, query, restText, topicName);
         announce(count, when, reordered ? orderText(order, count) : count);
 
         if (empty) {
-            empty.hidden = shown > 0 || query === "";
+            empty.hidden = shown > 0 || !filtered;
         }
 
-        // The home page's heading follows the search; a topic page's names
-        // the order.
         if (input && heading) {
-            heading.textContent = query === "" ? headingText : "Search results";
+            heading.textContent = query !== "" ? "Search results" : topicName || headingText;
         } else if (heading?.dataset.headingNewest && heading.dataset.headingOldest) {
             heading.textContent = order === "oldest" ? heading.dataset.headingOldest : heading.dataset.headingNewest;
         }
 
-        document.title = query === "" ? baseTitle : `“${query}” | ${baseTitle}`;
+        document.title = query !== ""
+            ? `“${query}” | ${baseTitle}`
+            : topicName
+                ? `${topicName} | ${baseTitle}`
+                : baseTitle;
 
-        const url = listUrl(window.location.href, query, order, defaultOrder);
+        const url = listUrl(window.location.href, query, order, defaultOrder, activeTopic);
 
         if (url !== window.location.href) {
             window.history.replaceState(window.history.state, "", url);
         }
     };
 
-    // After a search is sent the results come onto the screen: the heading
-    // goes to the top unless the first result already shows whole. On a
-    // phone the hero's card sits between the field and the results, so they
-    // would otherwise stay below the fold.
     const showResults = () => {
         if (!heading) {
             return;
         }
 
-        // Moving focus to the results closes the phone keyboard and puts
-        // keyboard and screen reader users where the results start.
         heading.focus({ preventScroll: true });
 
         const first = [...list.children].find((card) => !card.hidden && card.getClientRects().length > 0)
@@ -251,6 +270,19 @@ export const initList = () => {
     input?.addEventListener("input", () => update({ announce: "after-pause", animate: true }));
     sort?.addEventListener("change", () => update({ animate: true, reordered: true }));
 
+    for (const chip of topicChips) {
+        chip.addEventListener("click", (event) => {
+            if (!isPlainClick(event)) {
+                return;
+            }
+
+            event.preventDefault();
+            const slug = chip.dataset.topicChip ?? "";
+            activeTopic = slug !== "" && slug === activeTopic ? "" : slug;
+            update({ announce: "now", animate: true });
+        });
+    }
+
     input?.form?.addEventListener("submit", (event) => {
         event.preventDefault();
         update();
@@ -259,13 +291,10 @@ export const initList = () => {
 
     showAll?.addEventListener("click", () => {
         unfolded = true;
-        update({ announce: "never" });
-        // Keyboard and screen reader users carry on from the first video that appeared.
+        update({ announce: "never", animate: true });
         list.children[foldIndex]?.querySelector("a")?.focus();
     });
 
-    // A narrow field gets the shorter hint, so it isn't cut off mid-word: a
-    // phone's, and the hero's beside its card from 800 to 1023 px.
     const shortHint = input?.dataset.placeholderShort;
 
     if (input && shortHint && window.matchMedia) {
@@ -287,12 +316,12 @@ export const initList = () => {
 
             event.preventDefault();
             input.value = "";
-            update();
+            activeTopic = "";
+            update({ announce: "now", animate: true });
             input.focus();
         });
     }
 
-    // The header's search button, and a link to #search, go to the field.
     if (input) {
         for (const button of document.querySelectorAll("[data-search-button]")) {
             button.addEventListener("click", (event) => {
@@ -301,14 +330,11 @@ export const initList = () => {
             });
         }
 
-        // Once there, the field has focus, so the address drops the #search
-        // a reload or a copied link would otherwise jump back to.
         if (window.location.hash === "#search") {
             input.focus();
             window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
         }
     }
 
-    // A shared search link announces its count; the plain list stays quiet.
-    update({ announce: params.query === "" ? "never" : "after-pause" });
+    update({ announce: params.query === "" && activeTopic === "" ? "never" : "after-pause" });
 };

@@ -15,11 +15,11 @@ const SOURCES = ["youtube", "instagram"];
 export const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /**
- * The search and sort order in an address's query string. Anything that
- * isn't a known order falls back to the page's default.
- * @param {string} search like "?q=portfolio&sort=oldest"
+ * The search, topic filter, and sort order in an address's query string.
+ * Anything that isn't a known order falls back to the page's default.
+ * @param {string} search like "?q=portfolio&topic=projects&sort=oldest"
  * @param {"newest" | "oldest"} [defaultOrder]
- * @returns {{ query: string, order: "newest" | "oldest" }}
+ * @returns {{ query: string, order: "newest" | "oldest", topic: string }}
  */
 export const readListParams = (search, defaultOrder = "newest") => {
     const params = new URLSearchParams(search);
@@ -27,25 +27,33 @@ export const readListParams = (search, defaultOrder = "newest") => {
 
     return {
         query: (params.get("q") ?? "").trim(),
-        order: ORDERS.includes(order ?? "") ? /** @type {"newest" | "oldest"} */ (order) : defaultOrder
+        order: ORDERS.includes(order ?? "") ? /** @type {"newest" | "oldest"} */ (order) : defaultOrder,
+        topic: (params.get("topic") ?? "").trim().toLowerCase()
     };
 };
 
 /**
- * The address for a search and order. Defaults are left out, so the plain
- * list keeps a plain address.
+ * The address for a search, topic filter, and order. Defaults are left out,
+ * so the plain list keeps a plain address.
  * @param {string} href
  * @param {string} query
  * @param {"newest" | "oldest"} order
  * @param {"newest" | "oldest"} [defaultOrder]
+ * @param {string} [topic]
  */
-export const listUrl = (href, query, order, defaultOrder = "newest") => {
+export const listUrl = (href, query, order, defaultOrder = "newest", topic = "") => {
     const url = new URL(href);
 
     if (query === "") {
         url.searchParams.delete("q");
     } else {
         url.searchParams.set("q", query);
+    }
+
+    if (topic === "") {
+        url.searchParams.delete("topic");
+    } else {
+        url.searchParams.set("topic", topic);
     }
 
     if (order === defaultOrder) {
@@ -59,16 +67,27 @@ export const listUrl = (href, query, order, defaultOrder = "newest") => {
 
 /**
  * The results count: "36 videos" (or the page's own words for the whole
- * list, like "36 videos, 25 minutes in all"), "5 of 36 videos match “port”",
+ * list), "5 videos in Getting an internship", "5 of 36 videos match “port”",
  * or "No videos match “x”".
  * @param {number} shown
  * @param {number} total
  * @param {string} query
- * @param {string} [rest] what to say with no search
+ * @param {string} [rest] what to say with no search or topic filter
+ * @param {string} [topicName]
  */
-export const countText = (shown, total, query, rest) => {
-    if (query === "") {
+export const countText = (shown, total, query, rest, topicName = "") => {
+    if (query === "" && !topicName) {
         return rest || plural(total, "video");
+    }
+
+    if (query === "" && topicName) {
+        return `${plural(shown, "video")} in ${topicName}`;
+    }
+
+    if (topicName) {
+        return shown === 0
+            ? `No videos in ${topicName} match “${query}”`
+            : `${shown} of ${plural(total, "video")} in ${topicName} match “${query}”`;
     }
 
     return shown === 0 ? `No videos match “${query}”` : `${shown} of ${plural(total, "video")} match “${query}”`;
@@ -77,7 +96,6 @@ export const countText = (shown, total, query, rest) => {
 /**
  * What a screen reader hears when the order changes: the order first, then
  * the count, so a count that stayed the same still says what happened.
- * "Oldest first, 36 videos".
  * @param {"newest" | "oldest"} order
  * @param {string} count
  */
@@ -91,10 +109,7 @@ export const orderText = (order, count) => `${order === "oldest" ? "Oldest" : "N
 export const isSource = (value) => typeof value === "string" && SOURCES.includes(value);
 
 /**
- * The player a video page opens on. A ?source= request this video has wins,
- * so a shared link plays what its sender saw; then the viewer's saved
- * preference, if this video has it; then the page's default. Never a source
- * the video lacks.
+ * The player a video page opens on.
  * @param {{ requested: string | null, preferred: string | null, available: string[], fallback: string }} options
  * @returns {string | null}
  */
@@ -104,8 +119,7 @@ export const chooseSource = ({ requested, preferred, available, fallback }) => {
 };
 
 /**
- * The one player a video has when the viewer prefers the other, so the page
- * can say why the preference wasn't used. Null otherwise.
+ * The one player a video has when the viewer prefers the other.
  * @param {{ preferred: string | null, available: string[] }} options
  * @returns {string | null}
  */
@@ -164,9 +178,7 @@ export const playerState = ({ source, elapsedMs, sawInstagramMessage }) => {
 export const shareMode = ({ canShare, coarsePointer }) => canShare && coarsePointer ? "share" : "copy";
 
 /**
- * True for a plain click with the main button. With Cmd, Ctrl, Shift or Alt
- * held the browser opens a new tab or window or downloads the link, so a page
- * should leave the click alone; the same goes for one another handler took.
+ * True for a plain click with the main button.
  * @param {{ button: number, metaKey: boolean, ctrlKey: boolean, shiftKey: boolean, altKey: boolean, defaultPrevented: boolean }} click
  */
 export const isPlainClick = (click) => click.button === 0
@@ -175,7 +187,7 @@ export const isPlainClick = (click) => click.button === 0
 
 /**
  * A list page that led to this video, if it belongs to this site: the home
- * page, the Video wall, or a tag page, with or without a search.
+ * page, the Video wall, or a tag page, with or without a search or topic filter.
  * @param {string} referrer
  * @param {string} here
  * @returns {{ href: string, kind: "results" | "tag" | "wall" | "home" } | null}
@@ -204,7 +216,9 @@ export const backTarget = (referrer, here) => {
             return null;
         }
 
-        const kind = readListParams(previous.search).query !== "" ? "results" : isTag ? "tag" : isWall ? "wall" : "home";
+        const params = readListParams(previous.search);
+        const filtered = params.query !== "" || (isHome && params.topic !== "");
+        const kind = filtered ? "results" : isTag ? "tag" : isWall ? "wall" : "home";
         return { href: referrer, kind };
     } catch {
         return null;
@@ -212,8 +226,7 @@ export const backTarget = (referrer, here) => {
 };
 
 /**
- * The height in an Instagram player's MEASURE message, or null. The message
- * is a JSON string like {"details":{"height":583},"type":"MEASURE"}.
+ * The height in an Instagram player's MEASURE message, or null.
  * @param {unknown} data
  * @returns {number | null}
  */

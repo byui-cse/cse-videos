@@ -95,11 +95,11 @@ describe("the topics page", () => {
         assert.match(page, /<div class="container page-band__inner">\s*<h1 class="page-band__title" id="page-title">Topics<\/h1>\s*<p class="page-band__meta">3 topics across 3 videos, the most used first\./);
         const order = [...page.matchAll(/<a class="topic__link" href="([\w-]+)\/">/g)].map((match) => match[1]);
         assert.deepEqual(order, ["jobs", "ai", "faith"]);
-        assert.match(page, /<li class="topic topic--wide">/);
+        assert.match(page, /<li class="topic">/);
         assert.match(page, /<section class="topics" aria-label="Every topic">/);
     });
 
-    it("loads the first screen's cards at once, and the first card's stills first of all", () => {
+    it("loads the first screen's cards at once, and the first card's still first of all", () => {
         const slugs = Array.from({ length: EAGER_TOPICS + 2 }, (_, index) => `topic-${String.fromCharCode(97 + index)}`);
         // Each topic is used once more than the next, so the order is fixed.
         const videos = slugs.flatMap((slug, rank) => Array.from({ length: slugs.length - rank }, (_, index) => video(`${slug}-${index}`, [slug])));
@@ -117,8 +117,7 @@ describe("the topics page", () => {
             }
         });
 
-        // The first card is a wide one, with two stills.
-        assert.equal(cards[0].length, 2);
+        assert.equal(cards[0].length, 1);
     });
 });
 

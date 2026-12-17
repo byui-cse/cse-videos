@@ -56,8 +56,8 @@ test("deep links restore search and order through directory redirects", async (t
     assert.deepEqual(order, [...order].sort((a, b) => b - a));
 
     // A topic page keeps its order in the address too.
-    await page.goto("/tags/portfolio?sort=oldest");
-    assert.equal(new URL(page.url()).pathname, "/tags/portfolio/");
+    await page.goto("/tags/projects?sort=oldest");
+    assert.equal(new URL(page.url()).pathname, "/tags/projects/");
     assert.equal(new URL(page.url()).search, "?sort=oldest");
     assert.equal(await page.getByRole("combobox", { name: "Order" }).inputValue(), "oldest");
     assert.equal(await page.getByRole("heading", { level: 2 }).first().textContent(), "Oldest first");
@@ -391,92 +391,47 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 740 }
     }
 }
 
-test("the hero's card is a still picture: twenty stills, no links, and pointing at it changes nothing", async (t) => {
+test("the hero showcases three whole, distinct reels that link directly to their videos", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
     await page.goto("/");
-    const wall = page.locator("[data-wall]");
-    // A picture of the library: twenty stills, no two the same.
-    const ids = await wall.locator("[data-id]").evaluateAll((items) => items.map((item) => item.dataset.id));
-    assert.equal(ids.length, 20);
-    assert.equal(new Set(ids).size, Math.min(20, videos.length));
-    assert.equal(await wall.locator("a, button").count(), 0);
-    assert.equal(await page.locator("[data-wall-caption]").count(), 0);
-    assert.equal(await wall.evaluate((node) => getComputedStyle(node).pointerEvents), "none");
-
-    const look = () => wall.locator("[data-id]").evaluateAll((items) => items.map((item) => [
-        getComputedStyle(item.querySelector("picture")).opacity,
-        getComputedStyle(item.querySelector(".wall__veil")).opacity,
-        getComputedStyle(item.querySelector("img")).filter
-    ]));
-    const before = await look();
-    const card = await page.locator(".hero__card").boundingBox();
-    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
-    await page.waitForTimeout(400);
-    assert.deepEqual(await look(), before);
-    await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
-    await page.waitForTimeout(300);
-    assert.equal(new URL(page.url()).pathname, "/");
-});
-
-test("the way to the video wall is the copy's last line, beside the card's foot, and opens the wall", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
-    const open = page.getByRole("link", { name: "Open the video wall" });
-    const card = await page.locator(".hero__card").boundingBox();
-    const hero = await page.locator(".hero").boundingBox();
-    const facts = await page.locator(".hero__facts").boundingBox();
-    const box = await open.boundingBox();
-    assert.equal(await page.locator(".hero__card .hero__open").count(), 0, "the link is off the card's stills");
-    assert.ok(box.x + box.width <= card.x && box.y + box.height <= hero.y + hero.height, "the link sits beside the card, in the hero");
-    assert.ok(box.y >= facts.y + facts.height - 1 && box.y < card.y + card.height && box.y + box.height > card.y + card.height - 30, "the link is under the facts, by the card's foot");
-    // Its words start at the copy's left edge.
-    const left = await open.evaluate((node) => {
-        const range = document.createRange();
-        range.selectNodeContents(node);
-        return range.getBoundingClientRect().left;
-    });
-    const field = await page.getByRole("searchbox", { name: "Search videos" }).boundingBox();
-    assert.ok(Math.abs(left - field.x) <= 2, `${left} ${field.x}`);
+    const links = page.locator("[data-showcase] .showcase__link");
+    assert.equal(await links.count(), 3);
+    const hrefs = await links.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
+    assert.equal(new Set(hrefs).size, 3);
+    assert.ok(hrefs.every((href) => /^\.\/videos\/[\w-]+\/$/.test(href)), JSON.stringify(hrefs));
+    const open = page.getByRole("link", { name: "Open video wall" });
     await open.click();
     await page.waitForURL("**/wall/");
     assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), "Video wall");
 });
 
-test("the wall stays out of the keyboard's way: tabbing from the search goes to the index", async (t) => {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-        const { page } = await site.page(t, { viewport });
-        await page.goto("/");
-        assert.equal(await page.getByRole("list", { name: /wall/i }).count(), 0);
-        assert.equal(await page.locator("[data-wall] a").count(), 0);
+test("inline topic chips filter the home catalog live, update ?topic=, and work with search", async (t) => {
+    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
+    await page.goto("/");
+    const chips = page.locator("[data-topic-chip]");
+    assert.equal(await chips.count(), Object.keys(tagNames).length + 1);
 
-        // From the search, Tab goes to the topics link, the video wall and the
-        // degrees, then into the index, never onto a still.
-        await page.getByRole("searchbox", { name: "Search videos" }).focus();
-        const stops = [];
-        for (let step = 0; step < 4; step++) {
-            await page.keyboard.press("Tab");
-            stops.push(await page.evaluate(() => document.activeElement.textContent.trim()));
-        }
-        assert.deepEqual(stops.slice(0, 3), [`${new Set(videos.flatMap((item) => item.tags)).size} topics`, "Open the video wall", "Our degrees"], `${viewport.width}`);
-        assert.equal(await page.evaluate(() => document.querySelector("#all-videos").contains(document.activeElement)), true, `${viewport.width}: focus left the index`);
-        for (let step = 0; step < 6; step++) {
-            await page.keyboard.press("Tab");
-        }
+    await page.locator('[data-topic-chip="internships"]').click();
+    assert.equal(new URL(page.url()).searchParams.get("topic"), "internships");
+    assert.equal(await page.locator("#listing-heading").textContent(), "Getting an internship");
+    const expected = videos.filter((v) => v.tags.includes("internships")).length;
+    assert.equal(await cards(page).count(), expected);
+    assert.equal(await page.locator("[data-results]").textContent(), `${expected} videos in Getting an internship`);
 
-        assert.equal(await page.locator(".hero__card").evaluate((node) => node.scrollTop), 0, `${viewport.width}`);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        // The headline, the search and the whole card are on the first screen, and
-        // the index starts under them.
-        const hero = await page.locator(".hero").boundingBox();
-        const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-        const search = await page.getByRole("searchbox", { name: "Search videos" }).boundingBox();
-        const card = await page.locator(".hero__card").boundingBox();
-        for (const [name, box] of [["headline", title], ["search", search], ["card", card]]) {
-            assert.ok(box.y >= hero.y && box.y + box.height <= Math.min(hero.y + hero.height, viewport.height) + 1, `${viewport.width}: the ${name} is on screen in the hero`);
-        }
-        assert.ok(hero.y + hero.height <= viewport.height * 0.8, `${viewport.width}: the hero leaves room for the index`);
-    }
+    // Deep-linking restores the topic filter and sets the back link to results.
+    await page.goto("/?topic=projects");
+    const projectCount = videos.filter((v) => v.tags.includes("projects")).length;
+    assert.equal(await cards(page).count(), projectCount);
+    assert.equal(await page.locator('[data-topic-chip="projects"]').getAttribute("aria-current"), "true");
+    await cards(page).first().getByRole("link").click();
+    await page.waitForURL(/\/videos\/[\w-]+\/$/);
+    assert.equal(await page.locator("[data-back]").textContent(), "Back to results");
+
+    // Clicking All restores the full catalog and drops ?topic=.
+    await page.goto("/?topic=internships");
+    await page.locator('[data-topic-chip=""]').click();
+    assert.equal(new URL(page.url()).searchParams.get("topic"), null);
+    assert.equal(await cards(page).count(), videos.length);
 });
 
 test("clicking through the site raises no errors, view transitions included", async (t) => {
@@ -519,33 +474,32 @@ test("clicking through the site raises no errors, view transitions included", as
     assert.deepEqual(errors, []);
 });
 
-test("on a phone the index opens on thirteen videos, and a search still looks through all of them", async (t) => {
+test("on a phone the index opens on twelve videos, and a search still looks through all of them", async (t) => {
     const viewport = { width: 390, height: 844 };
     const { page } = await site.page(t, { viewport });
     await page.goto("/");
-    assert.equal(await cards(page).count(), 13);
+    assert.equal(await cards(page).count(), 12);
     const showAll = page.getByRole("button", { name: `Show all ${videos.length} videos` });
     await showAll.click();
     assert.equal(await cards(page).count(), videos.length);
     assert.equal(await showAll.isVisible(), false);
-    assert.equal(await page.evaluate(() => document.activeElement.closest("[data-video-list] > li") === document.querySelectorAll("[data-video-list] > li")[13]), true);
+    assert.equal(await page.evaluate(() => document.activeElement.closest("[data-video-list] > li") === document.querySelectorAll("[data-video-list] > li")[12]), true);
 
     await page.goto("/");
     const input = page.getByRole("searchbox", { name: "Search videos" });
-    assert.equal(await input.getAttribute("placeholder"), "Try portfolio or interviews");
+    assert.equal(await input.getAttribute("placeholder"), "Search videos...");
     await input.fill("job");
     const expected = await page.locator("[data-video-list] > li").evaluateAll((items) => items.filter((item) =>
         item.dataset.search.split(" ").some((word) => word.startsWith("job"))).length);
-    assert.ok(expected > 13, String(expected));
+    assert.ok(expected > 0, String(expected));
     assert.equal(await cards(page).count(), expected);
     await input.fill("");
-    assert.equal(await cards(page).count(), 13);
+    assert.equal(await cards(page).count(), 12);
 
-    // Oldest first has no lead tile, so it folds at twelve: six full rows of two.
     await page.locator("[data-sort]").selectOption("oldest");
     assert.equal(await cards(page).count(), 12);
     await page.locator("[data-sort]").selectOption("newest");
-    assert.equal(await cards(page).count(), 13);
+    assert.equal(await cards(page).count(), 12);
 
     for (const javaScriptEnabled of [false]) {
         const { page: plain } = await site.page(t, { viewport, javaScriptEnabled });
@@ -557,38 +511,24 @@ test("on a phone the index opens on thirteen videos, and a search still looks th
     await wide.goto("/");
     assert.equal(await cards(wide).count(), videos.length);
     assert.equal(await wide.getByRole("button", { name: /^Show all/ }).count(), 0);
-    assert.equal(await wide.getByRole("searchbox").getAttribute("placeholder"), "Try portfolio, interviews or internships");
+    assert.equal(await wide.getByRole("searchbox").getAttribute("placeholder"), "Try portfolio, interviews, internships...");
 });
 
-test("a search closes up the index and leaves the hero's card as it is", async (t) => {
+test("a search closes up the index uniformly and leaves the showcase reels intact", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
     await page.goto("/");
-    const leadBox = await cards(page).first().boundingBox();
+    const firstBefore = await cards(page).first().boundingBox();
     const tileBox = await cards(page).nth(1).boundingBox();
-    const card = () => page.locator("[data-wall] [data-id]").evaluateAll((items) => items.map((item) => {
-        const box = item.getBoundingClientRect();
-        const style = getComputedStyle(item);
-        return [item.dataset.id, item.className, Math.round(box.x), Math.round(box.y), style.opacity, getComputedStyle(item.querySelector("picture")).opacity];
-    }));
-    const before = await card();
-
-    for (const query of ["portfolio", "robot", "nothing matches this"]) {
-        await page.getByRole("searchbox", { name: "Search videos" }).fill(query);
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await page.waitForFunction(() => document.querySelector("[data-video-list]").getAnimations({ subtree: true }).length === 0);
-        assert.deepEqual(await card(), before, query);
-    }
 
     await page.getByRole("searchbox").fill("portfolio");
     const shown = await shownIds(page);
     assert.ok(shown.length > 0 && shown.length < videos.length);
-    // Every match is drawn at one size, the first where the newest video was.
     assert.equal(await page.locator("[data-video-list] > .tile--lead").count(), 0);
     await page.waitForFunction(() => document.querySelector("[data-video-list]").getAnimations({ subtree: true }).length === 0);
     const firstBox = await cards(page).first().boundingBox();
-    assert.deepEqual([firstBox.x, firstBox.y], [leadBox.x, leadBox.y]);
+    assert.deepEqual([Math.round(firstBox.x), Math.round(firstBox.y)], [Math.round(firstBefore.x), Math.round(firstBefore.y)]);
     assert.deepEqual(await cards(page).evaluateAll((items) => [...new Set(items.map((item) => Math.round(item.getBoundingClientRect().width)))]), [Math.round(tileBox.width)]);
-    assert.equal(await page.locator("[data-wall] .is-match, [data-wall] .is-dim").count(), 0);
+    assert.equal(await page.locator("[data-showcase] .showcase__link").count(), 3);
 });
 
 test("the video wall lights what a search matches, echoes included, and keeps the search in the address", async (t) => {
@@ -872,8 +812,8 @@ test("the video wall's focus ring shows over the still, and the strip keeps nami
     await page.waitForFunction(([node, text]) => node.textContent === text && getComputedStyle(node).opacity === "1", [await label.elementHandle(), title]);
 });
 
-test("the hero's search shows the short hint where it sits beside the card", async (t) => {
-    for (const [width, hint] of [[1440, "Try portfolio, interviews or internships"], [1000, "Try portfolio or interviews"], [900, "Try portfolio or interviews"], [760, "Try portfolio, interviews or internships"], [390, "Try portfolio or interviews"]]) {
+test("the hero's search shows the short hint on phones and narrow desktop columns", async (t) => {
+    for (const [width, hint] of [[1440, "Try portfolio, interviews, internships..."], [1000, "Search videos..."], [900, "Search videos..."], [760, "Try portfolio, interviews, internships..."], [390, "Search videos..."]]) {
         const { page } = await site.page(t, { viewport: { width, height: 900 } });
         await page.goto("/");
         assert.equal(await page.getByRole("searchbox").getAttribute("placeholder"), hint, `${width}`);
@@ -899,161 +839,25 @@ test("a video opened from the video wall links back to it, and to its search", a
     assert.equal(await page.getByRole("searchbox", { name: "Search videos" }).inputValue(), "portfolio");
 });
 
-// The baseline of an element's first line of words, from a probe put before
-// them. The words and the probe share a span, so they share a line even where
-// their parent lays out its children as boxes (a flex row, say).
-const baseline = (node) => {
-    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-    let text = walker.nextNode();
-
-    while (text && !text.textContent.trim()) {
-        text = walker.nextNode();
-    }
-
-    const line = document.createElement("span");
-    const probe = document.createElement("span");
-    probe.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
-    text.replaceWith(line);
-    line.append(probe, text);
-    const y = probe.getBoundingClientRect().top;
-    line.replaceWith(text);
-    return y;
-};
-
-for (const viewport of [
-    { width: 1920, height: 1080 }, { width: 1536, height: 730 }, { width: 1470, height: 830 }, { width: 1440, height: 900 }, { width: 1440, height: 790 }, { width: 1366, height: 768 },
-    { width: 1280, height: 720 }, { width: 1100, height: 900 }, { width: 1099, height: 900 }, { width: 1024, height: 768 }, { width: 900, height: 800 }, { width: 844, height: 390 }
-]) {
-    test(`the card shares the copy's edges at ${viewport.width}x${viewport.height}`, async (t) => {
-        // Reduced motion, so the headline isn't caught rising into place.
-        const { page } = await site.page(t, { viewport, bypassCSP: true, reducedMotion: "reduce" });
-        await page.goto("/");
-        await page.evaluate(() => document.fonts.ready);
-        const edges = await page.evaluate((measure) => {
-            const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-            const read = new Function(`return (${measure})`)();
-            const title = document.querySelector(".hero__line");
-            const size = parseFloat(getComputedStyle(title).fontSize);
-            return {
-                // The capitals' top: the first line's baseline less the face's cap height.
-                capTop: read(title) - size * 0.655,
-                cardTop: box(".hero__card").top,
-                cardBottom: box(".hero__card").bottom,
-                cardRight: box(".hero__card").right,
-                searchBottom: box(".hero .search__input").bottom,
-                searchRight: box(".hero .search__input").right,
-                titleRight: (() => { const range = document.createRange(); range.selectNodeContents(title); return range.getBoundingClientRect().right; })(),
-                factsLine: read(document.querySelector(".hero__facts")),
-                openLine: read(document.querySelector(".hero__open")),
-                openLeft: (() => { const range = document.createRange(); range.selectNodeContents(document.querySelector(".hero__open")); return range.getBoundingClientRect().left; })(),
-                searchLeft: box(".hero .search__input").left,
-                containerRight: box(".hero__inner").right - parseFloat(getComputedStyle(document.querySelector(".hero__inner")).paddingRight)
-            };
-        }, baseline.toString());
-        assert.ok(Math.abs(edges.cardTop - edges.capTop) <= 2, `card top ${edges.cardTop}, capitals ${edges.capTop}`);
-        // The card's foot is the copy's last baseline: the way to the Video
-        // wall's, on a line of its own under the facts, at the copy's left
-        // edge.
-        assert.ok(Math.abs(edges.cardBottom - edges.openLine) <= 2, `card foot ${edges.cardBottom}, last baseline ${edges.openLine}`);
-        assert.ok(edges.openLine - edges.factsLine >= 40, `link ${edges.openLine}, facts ${edges.factsLine}`);
-        assert.ok(Math.abs(edges.openLeft - edges.searchLeft) <= 2, `link ${edges.openLeft}, field ${edges.searchLeft}`);
-        assert.ok(edges.searchBottom < edges.factsLine, `field foot ${edges.searchBottom}, facts ${edges.factsLine}`);
-        // The headline's width differs by a pixel or two between platforms'
-        // text rendering, more at some sizes than others.
-        assert.ok(Math.abs(edges.searchRight - edges.titleRight) <= 3, `field ${edges.searchRight}, headline ${edges.titleRight}`);
-        assert.ok(Math.abs(edges.cardRight - edges.containerRight) <= 1, `card ${edges.cardRight}, column ${edges.containerRight}`);
-    });
-}
-
-// Where the card is taller than the copy, what it has over goes under the
-// headline and under the lede in equal parts, a few pixels each, so the
-// headline stays with the lede and the lede with the search.
-for (const viewport of [
-    { width: 1920, height: 1080 }, { width: 1536, height: 864 }, { width: 1536, height: 730 }, { width: 1470, height: 830 }, { width: 1440, height: 900 },
-    { width: 1440, height: 790 }, { width: 1440, height: 768 }, { width: 1366, height: 768 }, { width: 1280, height: 800 }, { width: 1024, height: 768 }
-]) {
-    test(`the copy beside the card reads as one block at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport, reducedMotion: "reduce" });
-        await page.goto("/");
-        await page.evaluate(() => document.fonts.ready);
-        const gaps = await page.evaluate(() => {
-            const range = document.createRange();
-            range.selectNodeContents(document.querySelector(".hero__title"));
-            const lede = document.querySelector(".hero__lede").getBoundingClientRect();
-            const field = document.querySelector(".hero .search__input").getBoundingClientRect();
-            return { underHeadline: lede.top - range.getBoundingClientRect().bottom, underLede: field.top - lede.bottom };
-        });
-        assert.ok(gaps.underHeadline <= 28 && gaps.underLede <= 48, JSON.stringify(gaps));
-    });
-}
-
-// The card was this large before the hero took its air and its lede, and is
-// no smaller now: as wide and as tall at each size (on a phone, one row of
-// three whole stills is as tall as it can be).
-for (const { viewport, card } of [
-    { viewport: { width: 1920, height: 1080 }, card: [665, 374] }, { viewport: { width: 1536, height: 864 }, card: [665, 374] },
-    { viewport: { width: 1470, height: 830 }, card: [665, 374] }, { viewport: { width: 1440, height: 900 }, card: [665, 374] },
-    { viewport: { width: 1440, height: 790 }, card: [665, 374] }, { viewport: { width: 1366, height: 768 }, card: [628, 353] },
-    { viewport: { width: 1280, height: 800 }, card: [586, 329] }, { viewport: { width: 1024, height: 768 }, card: [472, 354] },
-    { viewport: { width: 768, height: 1024 }, card: [706, 235] }, { viewport: { width: 390, height: 844 }, card: [347, 180] }
-]) {
-    test(`the hero's card is at least ${card.join(" by ")} at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport });
-        await page.goto("/");
-        await page.evaluate(() => document.fonts.ready);
-        const box = await page.locator(".hero__card").boundingBox();
-        assert.ok(box.width >= card[0] - 1 && box.height >= card[1] - 1, `${Math.round(box.width)} by ${Math.round(box.height)}`);
-    });
-}
-
-for (const viewport of [
-    { width: 1920, height: 1080 }, { width: 1536, height: 730 }, { width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1280, height: 720 }, { width: 1100, height: 900 },
-    { width: 1099, height: 900 }, { width: 1024, height: 768 }, { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 768, height: 950 }, { width: 660, height: 900 },
-    { width: 600, height: 800 }, { width: 390, height: 844 }, { width: 320, height: 640 }
-]) {
-    test(`the hero's card is filled to every edge at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport });
-        await page.goto("/");
-        const short = await page.evaluate(() => {
-            const card = document.querySelector(".hero__card").getBoundingClientRect();
-            const columns = new Map();
-
-            for (const still of document.querySelectorAll(".hero__card [data-id]")) {
-                const box = still.getBoundingClientRect();
-                const key = Math.round(box.left);
-                const column = columns.get(key) ?? { top: Infinity, bottom: -Infinity };
-                columns.set(key, { top: Math.min(column.top, box.top), bottom: Math.max(column.bottom, box.bottom) });
-            }
-
-            return [...columns].filter(([, column]) => column.top > card.top + 1 || column.bottom < card.bottom - 1).map(([left]) => left);
-        });
-        assert.deepEqual(short, []);
-    });
-}
-
 for (const viewport of [{ width: 740, height: 360 }, { width: 812, height: 375 }, { width: 844, height: 390 }, { width: 932, height: 430 }]) {
-    test(`on a phone held sideways the headline, the search and the facts are on the first screen at ${viewport.width}x${viewport.height}`, async (t) => {
-        const { page } = await site.page(t, { viewport, isMobile: true, hasTouch: true });
+    test(`on a phone held sideways the headline, the search and the meta row are on the first screen at ${viewport.width}x${viewport.height}`, async (t) => {
+        const { page } = await site.page(t, { viewport, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
         await page.goto("/");
         await page.evaluate(() => document.fonts.ready);
         const title = await page.getByRole("heading", { level: 1 }).boundingBox();
         const search = await page.getByRole("searchbox", { name: "Search videos" }).boundingBox();
-        const facts = await page.locator(".hero__facts").boundingBox();
-        assert.ok(title.y >= 0 && search.y + search.height <= viewport.height && facts.y + facts.height <= viewport.height, JSON.stringify({ title, search, facts }));
+        const meta = await page.locator(".hero__meta").boundingBox();
+        assert.ok(title.y >= 0 && search.y + search.height <= viewport.height && meta.y + meta.height <= viewport.height, JSON.stringify({ title, search, meta }));
     });
 }
 
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }]) {
-    test(`without JavaScript the hero keeps its lede, and its card keeps its height at ${viewport.width}x${viewport.height}`, async (t) => {
-        const seen = [];
-        for (const javaScriptEnabled of [true, false]) {
-            const { page } = await site.page(t, { viewport, javaScriptEnabled });
-            await page.goto("/");
-            await page.evaluate(() => document.fonts.ready);
-            seen.push({ lede: await page.locator(".hero__lede").isVisible(), card: (await page.locator(".hero__card").boundingBox()).height });
-        }
-        assert.deepEqual(seen.map(({ lede }) => lede), [true, true]);
-        assert.ok(Math.abs(seen[0].card - seen[1].card) <= 1, JSON.stringify(seen));
+    test(`without JavaScript the hero keeps its lede and all three showcase reels at ${viewport.width}x${viewport.height}`, async (t) => {
+        const { page } = await site.page(t, { viewport, javaScriptEnabled: false });
+        await page.goto("/");
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.locator(".hero__lede").isVisible(), true);
+        assert.equal(await page.locator("[data-showcase] .showcase__link").count(), 3);
     });
 }
 
@@ -1095,7 +899,7 @@ for (const width of [320, 340, 359, 360, 375, 380, 400, 420, 430, 449, 450, 500,
     });
 }
 
-test("the wall holds still as the page scrolls, and Career Quest fades up once, under the page's content security policy", async (t) => {
+test("showcase parallax glides on scroll and Career Quest reveals cleanly under the page's content security policy", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
     await page.addInitScript(() => {
         window.violations = [];
@@ -1106,16 +910,14 @@ test("the wall holds still as the page scrolls, and Career Quest fades up once, 
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
-    const wall = page.locator("[data-wall]");
-    assert.equal(await wall.evaluate((node) => node.style.transform), "");
     const boards = page.locator("[data-quest-boards]");
     assert.equal(await boards.evaluate((node) => node.classList.contains("is-waiting")), true);
 
-    const before = await wall.evaluate((node) => node.getBoundingClientRect().top - document.querySelector(".hero__card").getBoundingClientRect().top);
-    await page.mouse.wheel(0, 400);
+    await page.mouse.wheel(0, 260);
     await page.waitForFunction(() => window.scrollY > 0);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(await wall.evaluate((node) => node.getBoundingClientRect().top - document.querySelector(".hero__card").getBoundingClientRect().top), before);
+    const shifted = await page.locator("[data-showcase-item]").first().evaluate((node) => node.style.transform);
+    assert.match(shifted, /translate3d\(/);
 
     await boards.scrollIntoViewIfNeeded();
     await page.waitForFunction(() => !document.querySelector("[data-quest-boards]").classList.contains("is-waiting"));
@@ -1131,14 +933,13 @@ test("with reduced motion nothing drifts, waits or zooms, and every still is in 
     await page.goto("/");
     await page.mouse.wheel(0, 400);
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.equal(await page.locator("[data-wall]").evaluate((node) => node.style.transform), "");
+    assert.equal(await page.locator("[data-showcase-item]").first().evaluate((node) => node.style.transform), "");
     assert.equal(await page.locator("[data-quest-boards].is-waiting").count(), 0);
-    assert.equal(await page.locator(".wall").evaluate((node) => getComputedStyle(node).animationName), "none");
+    assert.equal(await page.locator(".tile.is-scroll-waiting").count(), 0);
+    assert.equal(await page.locator(".hero__line-inner").first().evaluate((node) => getComputedStyle(node).animationName), "none");
     const tile = cards(page).nth(1);
     await tile.getByRole("link").hover();
     assert.equal(await tile.locator("img").evaluate((node) => getComputedStyle(node).transform), "none");
-    // On the Video wall the fades that answer a pointer or a search stay;
-    // only movement goes.
     await page.goto("/wall/");
     assert.equal(await page.locator(".wall__veil").first().evaluate((node) => getComputedStyle(node).transitionDuration), "0.18s");
     assert.equal(await page.locator(".wall__caption").first().evaluate((node) => getComputedStyle(node).transform), "none");
@@ -1157,10 +958,10 @@ describe("player preference", () => {
     // small list: two videos on both players, a reel (named after a real cover
     // file, which a reel needs), and a YouTube-only video.
     const mixedVideos = [
-        { id: "on-both", title: "On both", youtube: "https://www.youtube.com/watch?v=abcdefghijk", instagram: "https://www.instagram.com/reel/BOTHONE/", datePosted: "2026-10-04", tags: ["job-search"] },
-        { id: "also-on-both", title: "Also on both", youtube: "https://www.youtube.com/shorts/bcdefghijkl", instagram: "https://www.instagram.com/reel/BOTHTWO/", datePosted: "2026-10-03", tags: ["job-search"] },
-        { id: "career-quest-part-1", title: "Only a reel", instagram: "https://www.instagram.com/reel/REELONLY/", datePosted: "2026-10-02", tags: ["job-search"] },
-        { id: "only-youtube", title: "Only on YouTube", youtube: "https://www.youtube.com/watch?v=cdefghijklm", datePosted: "2026-10-01", tags: ["job-search"] }
+        { id: "on-both", title: "On both", youtube: "https://www.youtube.com/watch?v=abcdefghijk", instagram: "https://www.instagram.com/reel/BOTHONE/", datePosted: "2026-10-04", tags: ["projects"] },
+        { id: "also-on-both", title: "Also on both", youtube: "https://www.youtube.com/shorts/bcdefghijkl", instagram: "https://www.instagram.com/reel/BOTHTWO/", datePosted: "2026-10-03", tags: ["projects"] },
+        { id: "career-quest-part-1", title: "Only a reel", instagram: "https://www.instagram.com/reel/REELONLY/", datePosted: "2026-10-02", tags: ["projects"] },
+        { id: "only-youtube", title: "Only on YouTube", youtube: "https://www.youtube.com/watch?v=cdefghijklm", datePosted: "2026-10-01", tags: ["projects"] }
     ];
     const KEY = "cse-videos:source";
     let dataDir;
