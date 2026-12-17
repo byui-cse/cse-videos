@@ -1,5 +1,85 @@
 [
     {
+        "id": "signal-scanner-750k-volts",
+        "title": "750,000 volts: Signal scanner project",
+        "description": "750,000 volts!? Send this to a friend who needs project ideas.",
+        "instagram": "https://www.instagram.com/reel/DhBxVUrS3H5/",
+        "length": "0:53",
+        "datePosted": "2026-12-16",
+        "tags": [
+            "projects"
+        ]
+    },
+    {
+        "id": "how-to-get-a-cse-badge",
+        "title": "How to get an electronic CSE badge",
+        "description": "How can you get one of these badges?",
+        "instagram": "https://www.instagram.com/reel/Dg8qxe4qdRJ/",
+        "length": "0:57",
+        "datePosted": "2026-12-14",
+        "tags": [
+            "projects"
+        ]
+    },
+    {
+        "id": "salary-expectations-in-interviews",
+        "title": "What to say about salary expectations",
+        "description": "An employer asks about your salary expectations - what do you say? $30?",
+        "instagram": "https://www.instagram.com/reel/DgGkL7lPVvt/",
+        "length": "1:46",
+        "datePosted": "2026-11-23",
+        "tags": [
+            "interviews",
+            "career-skills"
+        ]
+    },
+    {
+        "id": "byu-provo-career-fair",
+        "title": "Students at the BYU-Provo career fair",
+        "description": "BYU-Provo invites BYU-Idaho students to attend their career fairs. Here what these students had to say about the one in September.",
+        "instagram": "https://www.instagram.com/reel/DfnogzdGePN/",
+        "length": "1:43",
+        "datePosted": "2026-11-11",
+        "tags": [
+            "networking",
+            "internships"
+        ]
+    },
+    {
+        "id": "talking-to-people-in-industry",
+        "title": "Why talking to people in industry matters",
+        "description": "Talking to those in industry will help you figure out what you want to do. It may also help you get a job as well!",
+        "instagram": "https://www.instagram.com/reel/Dfh0Y01gnCc/",
+        "length": "0:41",
+        "datePosted": "2026-11-09",
+        "tags": [
+            "networking",
+            "career-skills"
+        ]
+    },
+    {
+        "id": "internship-search-tip",
+        "title": "Don't forget this internship search tip",
+        "description": "Don't forget this tip when searching for an internship.",
+        "instagram": "https://www.instagram.com/reel/DfXhTrtinze/",
+        "length": "1:41",
+        "datePosted": "2026-11-05",
+        "tags": [
+            "internships"
+        ]
+    },
+    {
+        "id": "customize-your-resume-for-every-job",
+        "title": "How to customize your resume for every job",
+        "description": "They say you should customize your resume for every job application, but how?",
+        "instagram": "https://www.instagram.com/reel/DfQe21PDPcQ/",
+        "length": "2:11",
+        "datePosted": "2026-11-02",
+        "tags": [
+            "resume-and-portfolio"
+        ]
+    },
+    {
         "id": "maddie-summer-internship",
         "title": "Maddie's summer internship",
         "description": "Maddie had a great experience at her summer internship.",
