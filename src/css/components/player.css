@@ -253,7 +253,7 @@
 	position: relative;
 	width: 100%;
 	overflow: hidden;
-	border-radius: 0;
+	border-radius: var(--radius-lg);
 	background: var(--band);
 	container-type: inline-size;
 }

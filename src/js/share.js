@@ -38,7 +38,7 @@ const copyWithSelection = (text) => {
  * @param {string} text
  * @returns {Promise<boolean>}
  */
-const copy = async (text) => {
+export const copyText = async (text) => {
     try {
         await navigator.clipboard.writeText(text);
         return true;
@@ -149,7 +149,7 @@ export const initShare = () => {
             }
 
             if (!message) {
-                const copied = await copy(target);
+                const copied = await copyText(target);
                 message = copied ? "Link copied" : "Copy failed";
                 statusMessage = copied
                     ? message

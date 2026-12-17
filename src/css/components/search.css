@@ -1,9 +1,19 @@
 /**
- * The search field, the same on the home page's hero and the Video wall's
- * strip: one wide white field with the magnifier inside it.
+ * The search field: one clean white input bar with an embedded Search button
+ * on the home hero, and a compact field on the Video wall strip and 404 page.
  */
 .search__field {
 	position: relative;
+	display: flex;
+	align-items: center;
+	border-radius: var(--radius-md);
+	background: #fff;
+	box-shadow: 0 2px 12px rgb(0 18 38 / 16%);
+	transition: box-shadow 200ms var(--state);
+}
+
+.search__field:focus-within {
+	box-shadow: 0 0 0 3px rgb(248 202 101 / 65%), 0 6px 20px rgb(0 18 38 / 22%);
 }
 
 .search-icon {
@@ -13,49 +23,93 @@
 .search__field .search-icon {
 	position: absolute;
 	top: 50%;
-	left: 18px;
-	color: #525c66;
+	left: 16px;
+	color: #5b6875;
 	transform: translateY(-50%);
 	pointer-events: none;
 }
 
 .search__input {
+	flex: 1 1 auto;
 	width: 100%;
-	height: 58px;
-	padding: 0 20px 0 54px;
+	min-width: 0;
+	height: 54px;
+	padding: 0 16px 0 48px;
 	border: 0;
-	border-radius: 4px;
-	background: #fff;
-	color: #1d252d;
-	font-size: var(--step-1);
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: #19222b;
+	font-size: 17px;
+}
+
+.search__input:focus-visible {
+	outline: none;
 }
 
 .search__input::placeholder {
-	color: #525c66;
+	color: #63717f;
 	opacity: 1;
 }
 
-/* The browser's clear button keeps its room even while the field is empty,
-   which cut the hint short on a narrow phone; it shows once there is
-   something to clear. */
 .search__input:placeholder-shown::-webkit-search-cancel-button {
 	display: none;
 }
 
-@media (max-width: 1099px) {
-	.search__input {
-		height: 56px;
-	}
+.search__submit {
+	flex: 0 0 auto;
+	height: 44px;
+	margin: 5px;
+	padding: 0 20px;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: var(--blue);
+	color: #fff;
+	font-size: 15px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color 180ms var(--state), transform 140ms var(--state);
+}
+
+.search__submit:hover {
+	background: var(--band);
+}
+
+.search__submit:active {
+	transform: scale(0.97);
 }
 
 @media (max-width: 699px) {
 	.search__input {
-		height: 52px;
-		padding-left: 50px;
-		font-size: 18px;
+		height: 50px;
+		padding: 0 10px 0 44px;
+		font-size: 16px;
 	}
 
 	.search__field .search-icon {
-		left: 16px;
+		left: 14px;
+	}
+
+	.search__submit {
+		height: 40px;
+		padding: 0 14px;
+		font-size: 14px;
+	}
+}
+
+@media (max-width: 399px) {
+	.search__input {
+		padding: 0 6px 0 36px;
+		font-size: 15px;
+	}
+
+	.search__field .search-icon {
+		left: 11px;
+		width: 18px;
+		height: 18px;
+	}
+
+	.search__submit {
+		margin: 4px;
+		padding: 0 11px;
 	}
 }

@@ -226,8 +226,9 @@ describe("data hygiene", () => {
         assert.equal(suggestion("ml"), null);
         assert.equal(suggestion("internship"), "internships");
         assert.equal(suggestion("netwroking"), "networking");
-        assert.equal(suggestion("ia"), "ai");
-        assert.equal(suggestion("resumes"), "resume");
+        assert.equal(suggestion("project"), "projects");
+        assert.equal(suggestion("interview"), "interviews");
+        assert.equal(suggestion("resume"), "resume-and-portfolio");
     });
 
     it("suggests known tags by prefix and edit distance", () => {

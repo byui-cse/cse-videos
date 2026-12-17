@@ -1,9 +1,9 @@
 /**
- * CSE Videos stylesheet. BYU-Idaho blue utility bar over a white masthead, a
- * home hero in the CS & SE site's manner (blue gradient, faint grid, the wall
- * shrunk into a framed card), a Video wall page of small stills under a navy
- * strip, square stills, 4 px corners on controls, Sofia Sans and Sofia Sans
- * Semi Condensed. The CS & SE colors and hero; not its fonts or layout.
+ * CSE Videos stylesheet. Official BYU-Idaho blue utility bar over a white
+ * masthead, deep navy hero with three staggered showcase reels, inline topic
+ * filters, framed video cards on off-white ground, an in-page video modal,
+ * an ice-blue Career Quest band, a Be in a video submission page, and Sofia
+ * Sans / Sofia Sans Semi Condensed typography.
  * Layers: tokens → base → layout → components → utilities.
  */
 @layer tokens, base, layout, components, utilities;
@@ -24,10 +24,10 @@
 @import "./components/source-preference.css" layer(components);
 @import "./components/search.css" layer(components);
 @import "./components/hero.css" layer(components);
-@import "./components/wall.css" layer(components);
 @import "./components/index.css" layer(components);
-@import "./components/topics.css" layer(components);
 @import "./components/quest.css" layer(components);
+@import "./components/modal.css" layer(components);
+@import "./components/contact.css" layer(components);
 @import "./components/player.css" layer(components);
 @import "./components/record.css" layer(components);
 @import "./components/page-bands.css" layer(components);

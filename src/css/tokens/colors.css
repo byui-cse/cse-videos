@@ -1,61 +1,70 @@
 /**
- * Colors: the CS & SE palette. BYU-I blue for the utility bar and footer,
- * a blue-to-navy gradient for the home hero, band navy and band-deep for the
- * strip, the player and Career Quest, white for the masthead and sections,
- * warm paper under the stills. Gold is never a ground or used on white; it
- * marks matches to your search, the player you are watching on, what is lit,
- * and the second line of the home headline. Dark values follow the OS.
+ * Colors: BYU-Idaho blue for the utility bar, footer, and primary actions;
+ * deep navy for the hero, subpage bands, and player; crisp cool off-white
+ * ground with pure white framed cards; soft ice-blue for the featured series
+ * band so it transitions cleanly into the blue footer. Gold is an accent only.
  */
 :root {
 	color-scheme: light dark;
 	--blue: #0065b0;
-	--band: #004c86;
-	--band-deep: #003763;
+	--band: #00447a;
+	--band-deep: #00315a;
 	--gold: #f8ca65;
-	--ink: #1d252d;
-	--paper: #fdfaf4;
-	--surface: #fffefd;
-	--tint: #f4f0e6;
-	--muted: #525c66;
-	--line: #d4d9df;
-	--link: #0069b6;
-	--on-band-muted: #b5c5d6;
-	--on-blue-muted: #e3ecf5;
+	--ink: #19222b;
+	--paper: #f6f8fa;
+	--surface: #ffffff;
+	--surface-subtle: #edf4fa;
+	--ice: #edf3f8;
+	--ice-line: #d5e1ed;
+	--tint: #e8eef4;
+	--muted: #52606e;
+	--line: #dde4ec;
+	--line-strong: #c2cedb;
+	--link: #0065b0;
+	--on-band-muted: #c3d6e9;
+	--on-blue-muted: #d9e9f7;
 	--legal: #1d252d;
 	--legal-text: #c9d1d9;
-	--wordmark: #004c86;
+	--wordmark: #00315a;
 	--mark: #0065b0;
 	--focus: #ca6800;
-	--focus-on-band: #d0901e;
+	--focus-on-band: #f8ca65;
 	--photo-brightness: 1;
-	--veil: rgb(0 55 99 / 45%);
-	--veil-card: rgb(0 55 99 / 12%);
-	--hero-start: #00589c;
-	--hero-grid: rgb(255 255 255 / 5%);
-	--on-hero-muted: #cdd9e6;
-	--light-button: #fff;
-	--light-button-hover: #e8f0f8;
-	--light-button-ink: #0065b0;
+	--veil: rgb(0 49 90 / 45%);
+	--veil-card: rgb(0 49 90 / 10%);
+	--on-hero-muted: #cddced;
+	--light-button: #ffffff;
+	--light-button-hover: #e8f1fa;
+	--light-button-ink: #00315a;
+	--card-shadow-hover: 0 10px 26px rgb(0 30 60 / 9%);
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		--paper: #19222f;
-		--surface: #19222f;
-		--tint: #212c3a;
-		--ink: #d9dfe5;
-		--muted: #a0abb6;
-		--line: #334152;
-		--link: #5c9fe1;
-		--band: #002647;
-		--band-deep: #001b36;
-		--wordmark: #d9dfe5;
-		--mark: #5c9fe1;
-		--focus: #d0901e;
-		--photo-brightness: 0.87;
-		--veil: rgb(0 27 54 / 50%);
-		--veil-card: rgb(0 27 54 / 18%);
-		--hero-start: #00335d;
-		--hero-grid: rgb(255 255 255 / 4%);
+		--paper: #111923;
+		--surface: #182331;
+		--surface-subtle: #1f2f42;
+		--ice: #142233;
+		--ice-line: #24374d;
+		--tint: #1d2a3a;
+		--ink: #e4eaf0;
+		--muted: #9eb0c2;
+		--line: #28384a;
+		--line-strong: #3c526a;
+		--link: #68aef0;
+		--band: #00284a;
+		--band-deep: #001c36;
+		--wordmark: #e4eaf0;
+		--mark: #68aef0;
+		--focus: #f8ca65;
+		--photo-brightness: 0.9;
+		--veil: rgb(0 24 48 / 50%);
+		--veil-card: rgb(0 24 48 / 18%);
+		--on-band-muted: #b5cbe0;
+		--on-hero-muted: #bfd3e7;
+		--light-button: #e8f1fa;
+		--light-button-hover: #ffffff;
+		--light-button-ink: #00284a;
+		--card-shadow-hover: 0 12px 28px rgb(0 0 0 / 35%);
 	}
 }

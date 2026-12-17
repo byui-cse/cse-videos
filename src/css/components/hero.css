@@ -1,557 +1,327 @@
 /**
- * The home page's hero, in the CS & SE site's manner: a blue gradient under
- * a faint grid, the headline (its second line gold), one line on what the
- * search covers, the search and the facts on the left, and on the right a
- * framed card holding the wall, shrunk. The card is a picture of the
- * library at the size it had before the copy grew: 16:9 (4:3 under
- * 1100 px), and a little over half the row. The way to the Video wall ends
- * the copy, on a line of its own under the facts. The copy and the card
- * share their edges: the card's top meets the headline's capitals and its
- * foot that last line's baseline. Where the card is the taller, the few
- * pixels it has over the copy go under the headline and under the lede, so
- * the copy still reads as one block; where the copy is the taller, the card
- * grows to it.
- * The headline's first line sets the copy's measure, so the lede and the
- * search end with it. Its air grows with the screen's height, and on a
- * short screen the air, the headline and the card all give way, so on a
- * laptop the hero ends about four fifths of the way down the first screen,
- * and on a laptop or a tablet the index starts on it. The card is a still
- * picture: nothing in it answers the pointer or the search. Where the hero
- * stacks, it is one row of whole stills.
+ * Home hero: solid deep navy with a BYU-I blue foot accent, white display
+ * headline, unified search bar, compact stats/links row on the left, and
+ * three whole staggered showcase reels on the right.
  */
 .hero {
 	position: relative;
-	overflow: hidden;
 	overflow: clip;
-	background: linear-gradient(140deg, var(--hero-start) 0%, var(--band) 38%, var(--band-deep) 100%);
+	border-bottom: 3px solid var(--blue);
+	background: var(--band-deep);
 	color: #fff;
-}
-
-.hero::before {
-	content: "";
-	position: absolute;
-	inset: 0;
-	background-image:
-		linear-gradient(var(--hero-grid) 1px, transparent 1px),
-		linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
-	background-size: 72px 72px;
-	pointer-events: none;
 }
 
 .hero :focus-visible {
 	outline-color: var(--focus-on-band);
 }
 
-/* The headline's size, capped by the screen's height on a short laptop and
-   by the card's width on a narrow one, and the width of its first line
-   ("See what students" is 7.38 of it). The copy's column is as wide as
-   that line in the web font, and the card takes the rest, up to 0.53 of
-   the row after a 64 px gap (as large as it was before the copy grew); the
-   gap takes what is left over. Air: 112 px above the capitals and under
-   the last baseline on a 1080 px screen, 100 at 900, 79 at 830, 67 at 790,
-   then falling faster, to 40 at 736 and under. The card is never taller
-   than --card-cap, which is 376 px at 790 and falls with a shorter screen.
-   The lede's size, the room it takes with its margin, the field's height
-   and the room from the field to the last baseline are kept here too, for
-   the copy's height, the least the card takes (with or without
-   JavaScript).
-   The rows: the headline, room, the lede, room, the search, the facts and
-   the way to the Video wall. The two rooms are empty, and share what the
-   card has over the copy. */
 .hero__inner {
-	--title: clamp(62px, min(6.4vw - 11px, 9.6vh), 80px);
-	--measure: calc(var(--title) * 7.38);
-	--lede: clamp(19px, var(--title) * 0.27, 23px);
-	--lede-room: calc(var(--lede) * 1.45 + var(--title) * 0.4);
-	--field: clamp(56px, var(--title) * 0.75, 64px);
-	--foot: 80px;
-	--air: clamp(40px, min(30vh - 170px, 50vh - 328px), 112px);
-	--card-cap: calc(40vh + 60px);
-	position: relative;
 	display: grid;
-	grid-template-columns: var(--measure) minmax(0, 1fr);
-	grid-template-rows: auto 1fr auto 1fr auto auto auto;
-	column-gap: max(clamp(48px, 4.5vw, 64px), 47% + 34px - var(--measure));
-	padding-block: calc(var(--air) - var(--title) * 0.135) var(--air);
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+	align-items: center;
+	gap: clamp(32px, 4vw, 56px);
+	padding-block: clamp(40px, 5vw, 56px) clamp(44px, 5.4vw, 60px);
 }
 
-/* The copy and the card are laid out as one grid, so the card can take its
-   top and foot from the copy's lines. */
-.hero__copy,
-.hero__media {
-	display: contents;
+.hero__copy {
+	min-width: 0;
 }
 
 .hero__title {
-	grid-area: 1 / 1;
-	margin-bottom: calc(var(--title) * 0.28);
 	color: #fff;
 	font-family: var(--display);
-	font-size: var(--title);
+	font-size: clamp(42px, 4.7vw, 64px);
 	font-weight: 800;
-	line-height: 0.98;
-	letter-spacing: -0.03em;
+	line-height: 1.02;
+	letter-spacing: -0.025em;
 }
 
 .hero__line {
 	display: block;
+	overflow: clip;
+	padding-bottom: 0.06em;
+	margin-bottom: -0.06em;
+	white-space: nowrap;
 }
 
-/* Beside the card each line of the headline is one line, in the fallback
-   font too, so the card's size never waits on the web font. */
-@media (min-width: 800px) {
-	.hero__line {
-		white-space: nowrap;
-	}
-}
-
-.hero__line--accent {
-	color: var(--gold);
+.hero__line-inner {
+	display: block;
 }
 
 .hero__lede {
-	grid-area: 3 / 1;
-	max-width: var(--measure);
-	margin: 0 0 calc(var(--title) * 0.4);
+	max-width: 44ch;
+	margin: 16px 0 26px;
 	color: var(--on-hero-muted);
-	font-size: var(--lede);
+	font-size: clamp(17px, 1.35vw, 19px);
 	line-height: 1.45;
-	text-wrap: balance;
 }
 
 .hero__search {
-	grid-area: 5 / 1;
-	max-width: var(--measure);
+	max-width: 540px;
 }
 
-/* A link to the field (the header's search button on other pages goes to
-   #search) leaves the page at its top, the headline in view, as long as the
-   field is on the first screen. */
 .hero__search .search__input {
-	height: var(--field);
-	padding-left: 58px;
 	scroll-margin-top: calc(100svh - 96px);
 }
 
-.hero__search .search-icon {
-	left: 20px;
-}
-
-/* The facts and the two ways out under them (the Video wall and the
-   department's degrees) share one set of type, and their lines are 44 px apart, the links in them 44 px targets.
-   The last row ends on the way's baseline, where the card's foot is, its
-   last 18 px hanging under it into the hero's air. */
-.hero__facts,
-.hero__under {
-	grid-column: 1;
-	align-self: start;
-	min-height: 44px;
-	font-size: 16px;
-	line-height: 1.25;
-}
-
-.hero__facts {
-	grid-row: 6;
-	margin-top: 10px;
-	margin-bottom: 0;
+.hero__meta {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0 28px;
-	padding: 0;
-	list-style: none;
-	color: var(--on-hero-muted);
-	font-weight: 600;
+	gap: 8px 22px;
+	margin-top: 20px;
+	color: var(--on-band-muted);
+	font-size: 15px;
+	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 }
 
-.hero__facts li {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-}
-
-.hero__facts li::before {
-	content: "";
-	flex: 0 0 auto;
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--gold);
-}
-
-/* The links' focus rings sit inside their 44 px boxes, clear of the field
-   and the card; the padding that makes room for them is taken back in the
-   margins, so the words keep their places. */
-.hero__facts a {
+.hero__links {
 	display: inline-flex;
-	align-items: center;
-	min-height: 44px;
-	margin-inline: -8px;
-	padding-inline: 8px;
-	border-radius: 4px;
-	color: #fff;
-	text-underline-offset: 4px;
-}
-
-.hero__facts a:focus-visible {
-	outline-offset: -3px;
-}
-
-.hero__facts a:hover {
-	color: var(--gold);
-}
-
-/* Beside the card the facts keep to one line, as wide as the headline's,
-   so a search never moves the copy or the card: a long search's count is
-   cut short (the page's status line reads it whole) and the topics keep
-   their place. */
-@media (min-width: 800px) {
-	.hero__facts {
-		width: 0;
-		min-width: 100%;
-		flex-wrap: nowrap;
-	}
-
-	.hero__facts li {
-		flex: 0 0 auto;
-	}
-
-	.hero__facts [data-results] {
-		display: block;
-		flex-shrink: 1;
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.hero__facts [data-results]::before {
-		display: inline-block;
-		margin-right: 10px;
-		vertical-align: middle;
-	}
-}
-
-/* The card: a window onto the wall, its stills square cornered inside a
-   10 px frame. It runs from the headline's capitals (0.135 of the headline's
-   size below the top of its line) to the copy's last baseline, 16:9 at the
-   width it has, and no taller than --card-cap, so on a short screen it is
-   a little wider than 16:9. The two empty rows in the copy take up the
-   height the copy lacks; where the copy is the taller, the card grows to
-   it. */
-.hero__card {
-	position: relative;
-	grid-area: 1 / 2 / -1 / 3;
-	place-self: stretch;
-	aspect-ratio: 16 / 9;
-	max-height: var(--card-cap);
-	margin-top: calc(var(--title) * 0.135);
-	overflow: hidden;
-	overflow: clip;
-	border: 1px solid rgb(255 255 255 / 16%);
-	border-radius: 10px;
-	background: var(--band-deep);
-	box-shadow: 0 24px 60px rgb(0 16 34 / 40%);
-}
-
-/* The card is never shorter than the copy, worked out from the headline's
-   capitals past the lede's room and the field to the last baseline (give
-   or take a line where the lede would wrap differently from the way it
-   usually does at that width), which also holds where the cap is lower.
-   Without JavaScript there is no search, so the lede, which is about it,
-   stays hidden too (src/js/main.js shows both), and the card keeps the
-   height it has with them. */
-@media (min-width: 800px) {
-	.hero__card {
-		min-height: calc(var(--title) * 2.105 + var(--lede-room) + var(--field) + var(--foot));
-	}
-}
-
-/* The ways out, the copy's last line, their words starting on the
-   copy's left edge and their baseline on the card's foot. On a narrow
-   screen they wrap. */
-.hero__under {
-	grid-row: 7;
-	justify-self: start;
-	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0 28px;
-	min-width: 0;
-	margin-bottom: -18px;
+	gap: 6px 22px;
 }
 
-/* Its focus ring is gold, on the gradient alone, with no still behind it. */
 .hero__open {
 	display: inline-flex;
-	flex: 0 0 auto;
 	align-items: center;
-	gap: 10px;
+	gap: 6px;
 	min-height: 44px;
-	margin-left: -10px;
-	padding-inline: 10px;
-	border-radius: 4px;
+	margin-block: -10px;
 	color: #fff;
-	font-weight: 700;
-	text-decoration: underline;
-	text-decoration-color: rgb(255 255 255 / 0%);
-	text-decoration-thickness: 2px;
-	text-underline-offset: 6px;
+	font-weight: 600;
+	text-decoration: underline 2px transparent;
+	text-underline-offset: 5px;
 	white-space: nowrap;
-	transition: text-decoration-color 180ms var(--state);
+	transition: text-decoration-color 180ms var(--state), color 180ms var(--state);
 }
 
 .hero__open:hover {
 	text-decoration-color: var(--gold);
 }
 
-.hero__open:focus-visible {
-	outline: 3px solid var(--gold);
-	outline-offset: -3px;
-	text-decoration-color: var(--gold);
-}
-
 .hero__open .arrow-icon {
 	color: var(--gold);
-	transition: transform 180ms var(--state);
+	transition: transform 200ms var(--state);
 }
 
 .hero__open:hover .arrow-icon {
-	transform: translateX(3px);
+	transform: translateX(4px);
 }
 
-/* From 800 to 1099 px the copy is narrower and its lede wraps; the card
-   beside it is 4:3, with four columns, and no taller than the 354 px it
-   was at 1024 px before the copy grew, so on the widest of these screens
-   it stands only a little over the copy. */
-@media (max-width: 1099px) {
-	.hero__inner {
-		--title: clamp(44px, min(5.6vw, 9.6vh), 62px);
-		--lede: 19px;
-		--lede-room: calc(var(--lede) * 1.45 * 2 + var(--title) * 0.4);
-		--field: 58px;
-		column-gap: 40px;
-	}
-
-	.hero__card {
-		max-height: min(var(--card-cap), 354px);
-		aspect-ratio: 4 / 3;
-	}
+/* Three whole, uncropped staggered portrait showcase reels. */
+.showcase {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 14px;
+	align-items: start;
+	margin: 0;
+	padding: 0;
+	list-style: none;
 }
 
-/* Under 800 px the hero stacks: the copy, then the card as one row of whole
-   stills (six; on a tablet held upright, five from 930 px tall and four
-   from 1000, as tall as the card was before, as the first screen has room
-   for), then the way to the Video wall at its left edge. Its air shrinks
-   with a short screen, and on a phone held sideways the headline is held
-   to the screen's height. */
-@media (max-width: 799px) {
+.showcase__item {
+	min-width: 0;
+	will-change: transform;
+}
+
+.showcase__item:nth-child(2) {
+	margin-top: 22px;
+}
+
+.showcase__item:nth-child(3) {
+	margin-top: 8px;
+}
+
+.showcase__link {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border: 1px solid rgb(255 255 255 / 18%);
+	border-radius: var(--radius-lg);
+	background: #00203b;
+	color: #fff;
+	text-decoration: none;
+	box-shadow: 0 14px 36px rgb(0 12 26 / 34%);
+	transition:
+		transform 280ms var(--ease-spring),
+		border-color 220ms var(--state),
+		box-shadow 280ms var(--state),
+		opacity 220ms var(--state);
+}
+
+.showcase:has(.showcase__link:hover) .showcase__link:not(:hover) {
+	opacity: 0.78;
+}
+
+.showcase__link:hover,
+.showcase__link:focus-visible {
+	border-color: var(--gold);
+	box-shadow: 0 22px 44px rgb(0 12 26 / 48%);
+	transform: translateY(-6px) scale(1.02);
+	z-index: 2;
+}
+
+.showcase__frame {
+	display: block;
+	aspect-ratio: 480 / 750;
+	overflow: hidden;
+}
+
+.showcase__frame img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 360ms var(--state);
+}
+
+.showcase__link:hover .showcase__frame img,
+.showcase__link:focus-visible .showcase__frame img {
+	transform: scale(1.04);
+}
+
+.showcase__time {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	padding: 3px 7px;
+	border-radius: 4px;
+	background: rgb(11 21 32 / 86%);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	transition: opacity 200ms var(--state);
+}
+
+.showcase__caption {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	padding: 28px 10px 10px;
+	background: linear-gradient(to top, rgb(0 22 42 / 94%) 0%, rgb(0 22 42 / 65%) 55%, transparent 100%);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.25;
+	opacity: 0;
+	transform: translateY(6px);
+	transition: opacity 220ms var(--state), transform 240ms var(--state);
+	pointer-events: none;
+}
+
+.showcase__link:hover .showcase__caption,
+.showcase__link:focus-visible .showcase__caption {
+	opacity: 1;
+	transform: none;
+}
+
+.showcase__link:hover .showcase__time,
+.showcase__link:focus-visible .showcase__time {
+	opacity: 0;
+}
+
+@media (max-width: 959px) {
 	.hero__inner {
-		--title: clamp(36px, min(7.4vw, 11vh), 58px);
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: none;
-		padding-block: clamp(28px, 8vh - 32px, 56px) clamp(20px, 8vh - 44px, 44px);
+		gap: 32px;
 	}
 
-	.hero__title,
-	.hero__lede,
-	.hero__search,
-	.hero__facts,
-	.hero__card,
-	.hero__under {
-		grid-area: auto;
+	.showcase {
+		max-width: 540px;
 	}
 
-	.hero__lede,
-	.hero__search {
-		max-width: none;
-	}
-
-	.hero__title {
-		margin-bottom: 20px;
-	}
-
-	.hero__lede {
-		margin-bottom: 26px;
-	}
-
-	.hero__facts {
-		margin-top: 6px;
-	}
-
-	.hero__card {
-		place-self: auto;
-		max-height: none;
-		margin-top: clamp(14px, 4vh - 16px, 32px);
-		aspect-ratio: 2880 / 750;
-	}
-
-	.hero__under {
-		margin-top: 6px;
-		margin-bottom: 0;
-	}
-}
-
-@media (min-width: 700px) and (max-width: 799px) and (min-height: 930px) {
-	.hero__card {
-		aspect-ratio: 2400 / 750;
-	}
-}
-
-@media (min-width: 700px) and (max-width: 799px) and (min-height: 1000px) {
-	.hero__card {
-		aspect-ratio: 1920 / 750;
-	}
-}
-
-/* On a phone, and up to 699 px, the stills in the card's row keep about
-   a phone's size: three in a row, four from 520 px, five from 620 px
-   (src/css/components/wall.css). */
-@media (max-width: 699px) {
-	.hero__inner {
-		--title: clamp(34px, 11.2vw, 46px);
-		padding-block: clamp(20px, 5vh - 14px, 32px) clamp(10px, 4vh - 20px, 20px);
-	}
-
-	.hero__title {
-		margin-bottom: 12px;
-		line-height: 1;
-	}
-
-	.hero__lede {
-		margin-bottom: 18px;
-		font-size: 18px;
-		line-height: 1.4;
-	}
-
-	.hero__search .search__input {
-		height: 54px;
-		padding-left: 50px;
-	}
-
-	.hero__search .search-icon {
-		left: 16px;
-	}
-
-	.hero__facts {
-		margin-top: 4px;
-		column-gap: 22px;
-	}
-
-	.hero__card {
-		margin-top: 20px;
-		border-radius: 8px;
-		aspect-ratio: 2400 / 750;
-	}
-
-	.hero__under {
-		margin-top: 2px;
-	}
-}
-
-@media (max-width: 619px) {
-	.hero__card {
-		aspect-ratio: 1920 / 750;
-	}
-}
-
-@media (max-width: 519px) {
-	.hero__card {
-		aspect-ratio: 1440 / 750;
-	}
-}
-
-/* A short phone keeps the lede and its stills; the headline steps down a
-   size so the index still starts on the first screen. */
-@media (max-width: 699px) and (max-height: 760px) {
-	.hero__inner {
-		--title: clamp(32px, 10vw, 40px);
-	}
-
-	.hero__lede {
-		margin-bottom: 16px;
-		font-size: 17px;
-	}
-
-	.hero__search .search__input {
-		height: 50px;
-	}
-}
-
-/* Under 360 px the facts take two lines; the first keeps its distance from
-   the field. */
-@media (max-width: 359px) {
-	.hero__facts {
-		margin-top: 8px;
-	}
-}
-
-/* On a phone this short the lede gives way, so the stills and the start of
-   the index still fit on the first screen. */
-@media (max-width: 699px) and (max-height: 700px) {
-	.hero__inner {
-		--title: clamp(32px, 9vw, 38px);
-		padding-block: 14px 6px;
-	}
-
-	.hero__lede {
-		display: none;
-	}
-
-	.hero__title {
-		margin-bottom: 14px;
-	}
-
-	.hero__card {
-		margin-top: 16px;
-	}
-}
-
-@media (max-width: 699px) and (min-width: 360px) and (max-height: 700px) {
-	.hero__facts {
+	.showcase__item:nth-child(2),
+	.showcase__item:nth-child(3) {
 		margin-top: 0;
 	}
 }
 
-/* A phone held sideways is mostly header: under 480 px tall the lede gives
-   way and the air tightens, so the headline, the search and the facts are
-   whole on the first screen. From 1100 px the lede is one line and fits. */
-@media (min-width: 700px) and (max-width: 1099px) and (max-height: 480px) {
+@media (max-width: 699px) {
 	.hero__inner {
-		--lede-room: 0px;
-		padding-block: 24px 20px;
+		gap: 20px;
+		padding-block: 24px 28px;
+	}
+
+	.hero__title {
+		font-size: clamp(30px, 8.8vw, 44px);
+	}
+
+	.hero__lede {
+		margin: 10px 0 16px;
+		font-size: 16px;
+		line-height: 1.38;
+	}
+
+	.hero__meta {
+		gap: 4px 18px;
+		margin-top: 14px;
+		font-size: 14px;
+	}
+
+	.showcase {
+		gap: 10px;
+		max-width: none;
+	}
+
+	.showcase__link {
+		border-radius: var(--radius-md);
+	}
+}
+
+/* Compact phones (e.g. 375x667, 360x640, 320x640): tighten hero so All videos starts on screen 1. */
+@media (max-width: 699px) and (max-height: 700px) {
+	.hero__inner {
+		gap: 14px;
+		padding-block: 16px 18px;
+	}
+
+	.hero__title {
+		font-size: clamp(28px, 8.6vw, 36px);
 	}
 
 	.hero__lede {
 		display: none;
 	}
-}
 
-/* There the card beside the copy is as tall as the copy, not 4:3. */
-@media (min-width: 800px) and (max-width: 1099px) and (max-height: 480px) {
-	.hero__card {
-		max-height: none;
-		aspect-ratio: auto;
+	.hero__search {
+		margin-top: 12px;
+	}
+
+	.hero__meta {
+		margin-top: 10px;
+	}
+
+	.showcase__frame {
+		aspect-ratio: 480 / 560;
 	}
 }
 
-/* On a phone the two ways out share one row: the video wall and the
-   department's degrees. Under 360 px their arrows go, so they still fit. */
-@media (max-width: 519px) {
-	.hero__under {
-		column-gap: 12px;
+/* Landscape phones: keep headline, search, and meta links visible on the first screen. */
+@media (min-width: 700px) and (max-width: 959px) and (max-height: 480px) {
+	.hero__inner {
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+		gap: 24px;
+		padding-block: 18px 20px;
 	}
-}
 
-@media (max-width: 359px) {
-	.hero__open .arrow-icon {
+	.hero__title {
+		font-size: clamp(30px, 4.4vw, 42px);
+	}
+
+	.hero__lede {
 		display: none;
 	}
-}
 
-@media (prefers-reduced-motion: reduce) {
-	.hero__open:hover .arrow-icon {
-		transform: none;
+	.hero__search {
+		margin-top: 14px;
+	}
+
+	.hero__meta {
+		margin-top: 12px;
+		font-size: 14px;
 	}
 }

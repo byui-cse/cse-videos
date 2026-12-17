@@ -14,29 +14,35 @@ import {
     playerUrl,
     plural,
     readListParams,
+    readVideoParam,
     requestedSource,
-    shareMode
+    shareMode,
+    videoModalUrl,
+    videoShareUrl
 } from "../src/js/state.js";
 
 describe("list address", () => {
-    it("reads the search and order, falling back to newest first", () => {
-        assert.deepEqual(readListParams("?q=%20portfolio%20&sort=oldest"), { query: "portfolio", order: "oldest" });
-        assert.deepEqual(readListParams("?sort=OLDEST"), { query: "", order: "newest" });
-        assert.deepEqual(readListParams("?sort=foo&q="), { query: "", order: "newest" });
-        assert.deepEqual(readListParams(""), { query: "", order: "newest" });
+    it("reads the search, topic, and order, falling back to newest first", () => {
+        assert.deepEqual(readListParams("?q=%20portfolio%20&sort=oldest"), { query: "portfolio", order: "oldest", topic: "" });
+        assert.deepEqual(readListParams("?topic=%20Projects%20&q=robot"), { query: "robot", order: "newest", topic: "projects" });
+        assert.deepEqual(readListParams("?sort=OLDEST"), { query: "", order: "newest", topic: "" });
+        assert.deepEqual(readListParams("?sort=foo&q="), { query: "", order: "newest", topic: "" });
+        assert.deepEqual(readListParams(""), { query: "", order: "newest", topic: "" });
     });
 
     it("writes only what isn't the default and keeps other parameters", () => {
         assert.equal(listUrl("https://x.org/?q=old", "", "newest"), "https://x.org/");
         assert.equal(listUrl("https://x.org/", "c++ & c#", "oldest"), "https://x.org/?q=c%2B%2B+%26+c%23&sort=oldest");
+        assert.equal(listUrl("https://x.org/", "", "newest", "newest", "projects"), "https://x.org/?topic=projects");
+        assert.equal(listUrl("https://x.org/?topic=projects", "", "newest", "newest", ""), "https://x.org/");
         assert.equal(listUrl("https://x.org/tags/ai/?ref=mail", "", "oldest"), "https://x.org/tags/ai/?ref=mail&sort=oldest");
     });
 
     it("uses an oldest-first page default when reading and writing the address", () => {
-        assert.deepEqual(readListParams("", "oldest"), { query: "", order: "oldest" });
-        assert.deepEqual(readListParams("?sort=newest", "oldest"), { query: "", order: "newest" });
-        assert.deepEqual(readListParams("?sort=oldest", "oldest"), { query: "", order: "oldest" });
-        assert.deepEqual(readListParams("?sort=invalid", "oldest"), { query: "", order: "oldest" });
+        assert.deepEqual(readListParams("", "oldest"), { query: "", order: "oldest", topic: "" });
+        assert.deepEqual(readListParams("?sort=newest", "oldest"), { query: "", order: "newest", topic: "" });
+        assert.deepEqual(readListParams("?sort=oldest", "oldest"), { query: "", order: "oldest", topic: "" });
+        assert.deepEqual(readListParams("?sort=invalid", "oldest"), { query: "", order: "oldest", topic: "" });
         assert.equal(listUrl("https://x.org/tags/career-quest/", "", "newest", "oldest"), "https://x.org/tags/career-quest/?sort=newest");
         assert.equal(listUrl("https://x.org/tags/career-quest/?sort=oldest", "", "oldest", "oldest"), "https://x.org/tags/career-quest/");
     });
@@ -48,6 +54,9 @@ describe("list address", () => {
         assert.equal(countText(0, 36, "zzz"), "No videos match “zzz”");
         assert.equal(countText(36, 36, "", "36 videos, 25 minutes in all"), "36 videos, 25 minutes in all");
         assert.equal(countText(5, 36, "port", "36 videos, 25 minutes in all"), "5 of 36 videos match “port”");
+        assert.equal(countText(5, 5, "", "36 videos, 25 minutes in all", "Getting an internship"), "5 videos in Getting an internship");
+        assert.equal(countText(2, 5, "maddie", "36 videos, 25 minutes in all", "Getting an internship"), "2 of 5 videos in Getting an internship match “maddie”");
+        assert.equal(countText(0, 5, "zzz", "36 videos, 25 minutes in all", "Getting an internship"), "No videos in Getting an internship match “zzz”");
         assert.equal(plural(2, "tag"), "2 tags");
     });
 
@@ -55,6 +64,16 @@ describe("list address", () => {
         assert.equal(orderText("oldest", "36 videos, 25 minutes in all"), "Oldest first, 36 videos, 25 minutes in all");
         assert.equal(orderText("newest", "5 of 36 videos match “port”"), "Newest first, 5 of 36 videos match “port”");
         assert.equal(orderText("oldest", countText(10, 10, "")), "Oldest first, 10 videos");
+    });
+
+    it("reads and writes the modal video parameter while keeping other parameters", () => {
+        assert.equal(readVideoParam("?v=career-quest-part-1&topic=projects"), "career-quest-part-1");
+        assert.equal(readVideoParam(""), "");
+        assert.equal(videoModalUrl("https://x.org/?topic=projects", "sample"), "https://x.org/?topic=projects&v=sample");
+        assert.equal(videoModalUrl("https://x.org/?topic=projects&v=sample", null), "https://x.org/?topic=projects");
+        assert.equal(videoShareUrl("https://x.org/cse-videos/?topic=projects&v=sample", "sample"), "https://x.org/cse-videos/videos/sample/");
+        assert.equal(videoShareUrl("https://x.org/?v=sample", "sample", "instagram", "youtube"), "https://x.org/videos/sample/?source=instagram");
+        assert.equal(videoShareUrl("https://x.org/?v=sample", "sample", "youtube", "youtube"), "https://x.org/videos/sample/");
     });
 });
 
@@ -70,48 +89,33 @@ describe("sharing", () => {
 describe("back link", () => {
     const here = "https://example.org/videos/portfolio-intro/";
 
-    it("returns to home or a search on home", () => {
+    it("returns to home or a search or topic filter on home", () => {
         assert.deepEqual(backTarget("https://example.org/", here), { href: "https://example.org/", kind: "home" });
         assert.deepEqual(backTarget("https://example.org/?sort=oldest", here), { href: "https://example.org/?sort=oldest", kind: "home" });
         assert.deepEqual(backTarget("https://example.org/?q=portfolio&sort=oldest", here), {
             href: "https://example.org/?q=portfolio&sort=oldest", kind: "results"
         });
+        assert.deepEqual(backTarget("https://example.org/?topic=projects", here), {
+            href: "https://example.org/?topic=projects", kind: "results"
+        });
         assert.deepEqual(backTarget("https://example.org/?q=%20", here), { href: "https://example.org/?q=%20", kind: "home" });
-    });
-
-    it("returns to a tag page", () => {
-        assert.deepEqual(backTarget("https://example.org/tags/career-quest/?sort=oldest", here), {
-            href: "https://example.org/tags/career-quest/?sort=oldest", kind: "tag"
-        });
-        assert.deepEqual(backTarget("https://example.org/tags/career-quest/?q=portfolio", here), {
-            href: "https://example.org/tags/career-quest/?q=portfolio", kind: "results"
-        });
     });
 
     it("uses the video path to find a subpath deployment's root", () => {
         assert.deepEqual(backTarget("https://example.org/cse-videos/?q=portfolio", "https://example.org/cse-videos/videos/intro/?source=youtube"), {
             href: "https://example.org/cse-videos/?q=portfolio", kind: "results"
         });
-        assert.deepEqual(backTarget("https://example.org/cse-videos/tags/career-quest/", "https://example.org/cse-videos/videos/intro/"), {
-            href: "https://example.org/cse-videos/tags/career-quest/", kind: "tag"
+        assert.deepEqual(backTarget("https://example.org/cse-videos/?topic=career-quest", "https://example.org/cse-videos/videos/intro/"), {
+            href: "https://example.org/cse-videos/?topic=career-quest", kind: "results"
         });
         assert.equal(backTarget("https://example.org/", "https://example.org/cse-videos/videos/intro/"), null);
     });
 
-    it("returns to the Video wall, with its search when it had one", () => {
-        assert.deepEqual(backTarget("https://example.org/wall/", here), { href: "https://example.org/wall/", kind: "wall" });
-        assert.deepEqual(backTarget("https://example.org/wall/?q=portfolio", here), { href: "https://example.org/wall/?q=portfolio", kind: "results" });
-        assert.deepEqual(backTarget("https://example.org/cse-videos/wall/", "https://example.org/cse-videos/videos/intro/"), {
-            href: "https://example.org/cse-videos/wall/", kind: "wall"
-        });
-        assert.equal(backTarget("https://example.org/wall/extra/", here), null);
-        assert.equal(backTarget("https://example.org/wall", here), null);
-    });
-
-    it("ignores pages that are not a list on this site", () => {
+    it("ignores pages that are not the home list on this site", () => {
         assert.equal(backTarget("https://other.org/?q=portfolio", here), null);
         assert.equal(backTarget("", here), null);
         assert.equal(backTarget("https://example.org/videos/another/", here), null);
+        assert.equal(backTarget("https://example.org/contact/", here), null);
         assert.equal(backTarget("not a URL", here), null);
     });
 

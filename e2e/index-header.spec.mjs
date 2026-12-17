@@ -9,8 +9,6 @@ after(async () => { await site?.close(); });
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const shown = (page) => page.locator("[data-video-list] > li:not([hidden])");
-const multiTag = Object.entries(videos.flatMap((video) => video.tags).reduce((counts, tag) => ({ ...counts, [tag]: (counts[tag] ?? 0) + 1 }), {}))
-    .find(([tag, count]) => count > 1 && !videos.filter((video) => video.tags.includes(tag)).every((video) => video.series === tag))[0];
 
 for (const reducedMotion of ["reduce", "no-preference"]) {
     test(`on a phone a sent search brings its results on screen (${reducedMotion} motion)`, async (t) => {
@@ -58,74 +56,44 @@ test("changing the order says the new order, not only the count", async (t) => {
     await order.selectOption("oldest");
     assert.match(await announcer.textContent(), /^Oldest first, \d+ of \d+ videos match “portfolio”$/);
 
-    // A topic page says it too.
-    await page.goto(`/tags/${multiTag}/`);
+    // With a topic filter the order comes before the topic count.
+    await page.goto("/?topic=projects");
     await page.getByRole("combobox", { name: "Order" }).selectOption("oldest");
-    assert.match(await page.locator("[data-announce]").textContent(), /^Oldest first, \d+ videos/);
+    assert.match(await page.locator("[data-announce]").textContent(), /^Oldest first, \d+ videos in Projects$/);
 });
 
-test("only the plain list draws its newest video large", async (t) => {
+test("the home grid draws every video uniformly and aligns each row's card feet", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     await page.goto("/");
-    const newest = [...videos].sort((a, b) => b.datePosted.localeCompare(a.datePosted))[0].id;
-    const leads = () => page.locator("[data-video-list] > .tile--lead").evaluateAll((items) => items.map((item) => item.dataset.id));
-    assert.deepEqual(await leads(), [newest]);
-
-    await page.getByRole("searchbox", { name: "Search videos" }).fill("resume");
-    assert.deepEqual(await leads(), []);
-    // Every match asks for the small still.
-    assert.equal(await shown(page).locator("source").evaluateAll((sources) => sources.every((source) => source.getAttribute("sizes").endsWith("204px"))), true);
-
-    await page.getByRole("searchbox", { name: "Search videos" }).fill("");
-    await page.getByRole("combobox", { name: "Order" }).selectOption("oldest");
-    assert.deepEqual(await leads(), []);
-
-    await page.getByRole("combobox", { name: "Order" }).selectOption("newest");
-    assert.deepEqual(await leads(), [newest]);
-    await page.goto("/?sort=oldest");
-    assert.deepEqual(await leads(), []);
-});
-
-test("the lead's date sits right under its title, and each row's dates and Copy links share a line", async (t) => {
-    const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator("[data-video-list] > .tile--lead").count(), 0);
+
     const rows = await shown(page).evaluateAll((items) => {
         const byRow = new Map();
         for (const item of items) {
             const top = Math.round(item.getBoundingClientRect().top);
-            const title = item.querySelector(".tile__title").getBoundingClientRect();
-            const meta = item.querySelector(".tile__meta").getBoundingClientRect();
+            const foot = item.querySelector(".tile__foot").getBoundingClientRect();
             const copy = item.querySelector(".tile__copy").getBoundingClientRect();
             byRow.set(top, [...(byRow.get(top) ?? []), {
-                lead: item.classList.contains("tile--lead"),
-                gap: Math.round(meta.top - title.bottom),
-                metaTop: Math.round(meta.top),
+                width: Math.round(item.getBoundingClientRect().width),
+                footTop: Math.round(foot.top),
                 copyTop: Math.round(copy.top)
             }]);
         }
         return [...byRow.values()];
     });
-    const leads = rows.flat().filter((tile) => tile.lead);
-    assert.equal(leads.length, 1);
-    assert.ok(leads[0].gap >= 4 && leads[0].gap <= 12, JSON.stringify(leads));
-    // The other tiles put their dates and Copy links at their feet, so a
-    // row's dates line up 12 px under its longest title.
+
     for (const row of rows) {
-        const tiles = row.filter((tile) => !tile.lead);
-        if (tiles.length === 0) {
-            continue;
-        }
-        assert.equal(new Set(tiles.map((tile) => tile.metaTop)).size, 1, JSON.stringify(row));
-        assert.equal(new Set(tiles.map((tile) => tile.copyTop)).size, 1, JSON.stringify(row));
-        assert.equal(Math.min(...tiles.map((tile) => tile.gap)), 12, JSON.stringify(row));
+        assert.equal(new Set(row.map((tile) => tile.width)).size, 1, JSON.stringify(row));
+        assert.equal(new Set(row.map((tile) => tile.footTop)).size, 1, JSON.stringify(row));
+        assert.equal(new Set(row.map((tile) => tile.copyTop)).size, 1, JSON.stringify(row));
     }
 });
 
 for (const width of [320, 390, 699]) {
     test(`the header's search button is on a phone at ${width} px and goes to the field`, async (t) => {
         const { page } = await site.page(t, { ...PHONE, viewport: { width, height: 740 } });
-        await page.goto(`/tags/${multiTag}/`);
+        await page.goto("/contact/");
         const button = page.getByRole("link", { name: "Search the videos" });
         assert.equal(await button.isVisible(), true);
         const box = await button.boundingBox();
@@ -152,7 +120,7 @@ test("on the home page the phone's search button focuses the field in place", as
 for (const width of [320, 390]) {
     test(`every link in the header is a 44 px target on a ${width} px touch screen`, async (t) => {
         const { page } = await site.page(t, { ...PHONE, viewport: { width, height: 740 } });
-        await page.goto("/wall/");
+        await page.goto("/contact/");
         const small = await page.locator(".site-header a").evaluateAll((links) => links
             .filter((link) => link.getClientRects().length > 0 && !link.classList.contains("skip-link"))
             .map((link) => ({ text: link.textContent.trim(), box: link.getBoundingClientRect() }))
@@ -166,8 +134,8 @@ for (const width of [320, 390]) {
 // tall or less, under a utility bar that is 44 px on a touch screen; the
 // Video wall sizes itself to the screen under it from --chrome.
 for (const { viewport, touch, chrome } of [
-    { viewport: { width: 1440, height: 900 }, touch: false, chrome: 124 },
-    { viewport: { width: 1024, height: 768 }, touch: true, chrome: 132 },
+    { viewport: { width: 1440, height: 900 }, touch: false, chrome: 112 },
+    { viewport: { width: 1024, height: 768 }, touch: true, chrome: 120 },
     { viewport: { width: 1440, height: 450 }, touch: false, chrome: 100 },
     { viewport: { width: 720, height: 450 }, touch: false, chrome: 100 },
     { viewport: { width: 844, height: 390 }, touch: true, chrome: 108 },
@@ -178,7 +146,7 @@ for (const { viewport, touch, chrome } of [
 ]) {
     test(`the header is ${chrome} px, as --chrome says, at ${viewport.width}x${viewport.height}${touch ? " on a touch screen" : ""}`, async (t) => {
         const { page } = await site.page(t, { viewport, ...(touch && { hasTouch: true, isMobile: viewport.width < 1000 }) });
-        await page.goto("/wall/");
+        await page.goto("/contact/");
         await page.evaluate(() => document.fonts.ready);
         const header = await page.evaluate(() => ({
             height: document.querySelector(".site-header").getBoundingClientRect().height,
@@ -216,7 +184,7 @@ for (const viewport of [
 ]) {
     test(`the footer's columns line up and its wordmark stays under every page's title at ${viewport.width}x${viewport.height}`, async (t) => {
         const { page } = await site.page(t, { viewport });
-        for (const route of ["/", "/wall/", "/tags/", `/tags/${multiTag}/`, `/videos/${videos[0].id}/`, "/missing/"]) {
+        for (const route of ["/", "/contact/", `/videos/${videos[0].id}/`, "/missing/"]) {
             await page.goto(route);
             await page.evaluate(() => document.fonts.ready);
             const footer = await page.evaluate(() => {
@@ -255,22 +223,22 @@ for (const viewport of [
     });
 }
 
-test("on a wide screen the footer's columns start on the index's column lines", async (t) => {
+test("on a wide screen the footer spans the container cleanly in two balanced halves", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
     await page.goto("/");
-    const lines = await page.evaluate(() => {
-        const tiles = [...document.querySelectorAll("[data-video-list] > li")].map((item) => Math.round(item.getBoundingClientRect().left));
+    const layout = await page.evaluate(() => {
+        const inner = document.querySelector(".site-footer__inner").getBoundingClientRect();
         const columns = [...document.querySelectorAll(".site-footer__columns > div")].map((column) => Math.round(column.getBoundingClientRect().left));
-        return { tiles: [...new Set(tiles)], columns };
+        return { mid: Math.round(inner.left + inner.width / 2), columns };
     });
-    assert.equal(lines.tiles.includes(lines.columns[0]), true, JSON.stringify(lines));
+    assert.ok(Math.abs(layout.columns[0] - layout.mid) <= 16, JSON.stringify(layout));
 });
 
 test("the phone's list toolbar keeps the order menu and the link button on one row", async (t) => {
     const { page } = await site.page(t, PHONE);
     await page.goto("/");
     const select = await page.getByRole("combobox", { name: "Order" }).boundingBox();
-    const button = await page.getByRole("button", { name: "Copy link to this list" }).boundingBox();
+    const button = await page.locator("[data-copy-link]").boundingBox();
     assert.ok(Math.abs((select.y + select.height / 2) - (button.y + button.height / 2)) <= 2, JSON.stringify({ select, button }));
     assert.ok(button.height >= 44);
 });

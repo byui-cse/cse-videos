@@ -1,11 +1,12 @@
 /**
- * The calm motion. On load a wall and the Video wall's strip fade in once
- * (300 ms) and the headline rises 10 px (360 ms). The still that was clicked
- * travels into the next page's player (300 ms), a response to a click.
- * Career Quest's single reveal is in src/js/motion.js. Under reduced motion
- * none of that plays and no still zooms, lifts or slides; the short fades
- * that answer a pointer or a search (the veil, the gold edge, the caption)
- * stay, since they don't move anything.
+ * Full motion choreography:
+ * - Orchestrated hero entrance (line mask reveal, lede, search, meta, staggered showcase reels)
+ * - Scroll-triggered wave reveals for below-the-fold cards and Career Quest boards (driven by motion.js)
+ * - Interactive card lift, showcase sibling dimming, FLIP grid reflow (list.js)
+ * - Cross-document view transition carrying a clicked reel into the player (transition.js)
+ *
+ * Every movement honors prefers-reduced-motion: reduce, and without JS every
+ * element renders immediately at full opacity.
  */
 @keyframes fade-in {
 	from {
@@ -13,21 +14,74 @@
 	}
 }
 
-@keyframes rise {
+@keyframes mask-rise {
 	from {
-		transform: translateY(10px);
+		opacity: 0;
+		transform: translateY(105%);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes fade-up {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes deal-reel {
+	from {
+		opacity: 0;
+		transform: translateY(26px) scale(0.95);
+	}
+	to {
+		opacity: 1;
+		transform: none;
 	}
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.wall,
-	.band {
-		animation: fade-in 300ms var(--state) both;
+	.hero__line:nth-child(1) .hero__line-inner {
+		animation: mask-rise 540ms var(--ease-spring) 40ms both;
 	}
 
-	.band__title,
-	.hero__title {
-		animation: rise 360ms var(--state) both;
+	.hero__line:nth-child(2) .hero__line-inner {
+		animation: mask-rise 540ms var(--ease-spring) 120ms both;
+	}
+
+	.hero__lede {
+		animation: fade-up 460ms var(--ease-spring) 180ms both;
+	}
+
+	.hero__search {
+		animation: fade-up 460ms var(--ease-spring) 240ms both;
+	}
+
+	.hero__meta {
+		animation: fade-up 420ms var(--ease-spring) 300ms both;
+	}
+
+	.showcase__item:nth-child(1) {
+		animation: deal-reel 580ms var(--ease-spring) 120ms both;
+	}
+
+	.showcase__item:nth-child(2) {
+		animation: deal-reel 580ms var(--ease-spring) 210ms both;
+	}
+
+	.showcase__item:nth-child(3) {
+		animation: deal-reel 580ms var(--ease-spring) 300ms both;
+	}
+
+	.topic-bar .topic-chip {
+		animation: fade-up 360ms var(--ease-spring) 220ms both;
 	}
 
 	@view-transition {
@@ -37,11 +91,11 @@
 	::view-transition-group(*),
 	::view-transition-old(*),
 	::view-transition-new(*) {
-		animation-duration: 300ms;
-		animation-timing-function: var(--state);
+		animation-duration: 320ms;
+		animation-timing-function: var(--ease-spring);
 	}
 
-	/* The clicked still and the next page's player share one name. */
+	/* The clicked still and the next page's player share one view-transition name. */
 	.player__frame,
 	.is-reel {
 		view-transition-name: reel;
@@ -52,21 +106,38 @@
 	}
 }
 
-/* Career Quest waits, unseen, until it scrolls in (src/js/motion.js). */
-.quest__boards.is-waiting > * {
+/* Below-the-fold scroll reveals wait until IntersectionObserver fires (src/js/motion.js). */
+.quest__boards.is-waiting > *,
+.tile.is-scroll-waiting {
 	opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.button,
+	.tile,
+	.tile__image img,
+	.topic-chip,
+	.board,
+	.board__image img,
+	.showcase__link,
+	.showcase__frame img,
+	.showcase__caption,
+	.quest__progress,
+	.hero__open .arrow-icon,
+	.contact-panel__link .arrow-icon {
+		transition: none;
+		transform: none;
+	}
+
+	.tile:hover,
+	.board:hover,
+	.showcase__link:hover,
 	.tile__link:hover .tile__image img,
 	.tile__link:focus-visible .tile__image img,
-	.topic:hover .topic__image img,
-	.topic:focus-within .topic__image img,
-	.topic-row:hover .topic-row__image img,
-	.topic-row:focus-within .topic-row__image img,
-	.board__link:hover .board__image,
-	.board__link:focus-visible .board__image,
-	.wall__caption {
+	.board__link:hover .board__image img,
+	.board__link:focus-visible .board__image img,
+	.showcase__link:hover .showcase__frame img,
+	.showcase__link:focus-visible .showcase__frame img {
 		transform: none;
 	}
 }

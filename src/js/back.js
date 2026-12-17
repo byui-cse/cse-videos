@@ -1,7 +1,6 @@
 /**
- * Return to the list page that led to this video (the home page, the Video
- * wall, or a tag page). A plain click goes back in the history, so the list
- * keeps its place; anything else follows the link.
+ * Return to the home page that led to this video. A plain click goes back in
+ * the history, so the list keeps its place; anything else follows the link.
  */
 import { backTarget, isPlainClick } from "./state.js";
 
@@ -22,13 +21,6 @@ export const initBack = () => {
 
     if (target.kind === "results") {
         link.textContent = "Back to results";
-    } else if (target.kind === "wall") {
-        link.textContent = "Back to the video wall";
-    } else if (target.kind === "tag") {
-        const tagPage = new URL(target.href);
-        const tagLink = [...document.querySelectorAll("a[href]")]
-            .find((tag) => tag !== link && tag.origin === tagPage.origin && tag.pathname === tagPage.pathname);
-        link.textContent = tagLink ? `Back to ${tagLink.textContent.trim()}` : "Back to tag";
     }
 
     // Mark the entry this page first loaded into, if there is an entry before

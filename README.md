@@ -44,10 +44,10 @@
 The department posts short videos on job searching, interviews, student projects, and advice from faculty. This site keeps every one of them in one place so a teacher can find the right one and send it to a student who needs it.
 
 - Search by any word in a video's title, caption, topics, or credits. The list narrows as you type.
-- Browse by topic. Every topic has its own page, and a series like Career Quest plays in order.
-- Share anything. Every search, topic, sort order, and video has its own address, so the link in the browser is the link to send.
-- See everything at once on the Video wall. A search lights up the stills that match.
-- Watch on the page. Videos play from Instagram, or from YouTube once they are posted there. When a video is on both, viewers can pick one and the site remembers it in their browser.
+- Filter by topic right on the home page across eight focused groups, and watch series like Career Quest in part order.
+- Watch videos right on the page in a pop-up player, or share a direct link (`/videos/<id>/`) that shows the video's cover and title when pasted.
+- Pitch an idea to be featured in a `@byui.cse` Instagram video from the **Be in a video** page (`/contact/`).
+- Watch from Instagram, or from YouTube once videos are posted there. When a video is on both, viewers can pick one and the site remembers it in their browser.
 - Use it anywhere. Pages are plain HTML built ahead of time, so they load fast and work without JavaScript. The site works on a phone, with a keyboard, and with a screen reader, and follows the device's light or dark setting.
 
 <p align="center">
@@ -70,14 +70,13 @@ Everything is in the address, so any view can be shared by copying the link.
 
 | Address | Shows |
 | --- | --- |
-| `/` | The headline and the search beside a card of reel stills, then every video newest first, the topics, and Career Quest. The card is a still picture: no links, and a search filters only the list. On a phone the list opens on its first 13 videos with a button for the rest; a search always looks through all of them. |
-| `/wall/` | The Video wall: every video's still in small columns at least a screen tall, with the search in a strip that stays at the foot of the screen as the wall scrolls. On a screen 480 px tall or less, like a phone held sideways, the strip comes first instead. A search lights the stills that match and dims the rest; Enter goes to the first match. A video opened from here links back to the wall, or to its search. |
-| `/wall/?q=portfolio` | The Video wall with that search lit |
+| `/` | The hero with search and three featured showcase reels, inline topic filter chips across eight groups, every video newest first in framed cards, an in-page video player modal, and Career Quest in part order. On a phone the list opens on its first 12 videos with a button for the rest; search and topic filters always look through all of them. |
 | `/?q=portfolio` | A search. Every word typed has to match the start of a word in the title, description, tags, or credits. Common plurals and -ing or -ed forms count, so "jobs" finds "job", "getting" finds "get", and "coding" finds "code". |
-| `/?sort=oldest` | Oldest first. Works on the home page and on topic pages; a series is always in part order. |
-| `/tags/` | Every topic, the most used first, with how many videos it has and how long they run |
-| `/tags/portfolio/` | The videos on one topic. A series, like Career Quest, is in part order, with a button to start at Part 1. |
-| `/videos/career-quest-part-1/` | One video and its player |
+| `/?topic=projects` | The home catalog filtered to one topic, combinable with `?q=` and `?sort=`. |
+| `/?sort=oldest` | Oldest first on the home list. |
+| `/?v=career-quest-part-1` | The home page with that video open in the in-page player modal. |
+| `/contact/` | **Be in a video**: a short submission form for students who want to appear in a `@byui.cse` Instagram video, building a pre-filled email draft with a one-click copy fallback. |
+| `/videos/career-quest-part-1/` | One video and its standalone player page (the link copied by **Copy link** so shared URLs show rich Open Graph previews and work without JavaScript). |
 | `/videos/career-quest-part-1/?source=instagram` | For a video on both YouTube and Instagram, the same video playing from Instagram instead of YouTube. A video with one player drops `?source=` from the address, so a copied link carries only what plays. |
 
 Pressing YouTube or Instagram above a video, or in the "Play videos on" switch in the blue bar at the top (shown once any video has both links), also sets a soft preference: later videos open on that player when they have it, and a video on only the other one plays there with a short "Only on Instagram" or "Only on YouTube" note. The preference is kept in this browser only and is never added to the address, so a shared link with `?source=` still opens on the player it names.
@@ -166,9 +165,9 @@ Plain HTML, CSS, and JavaScript, built by a small Node script. There is no frame
 | --- | --- |
 | `data/` | `videos.json`, every video and its details, and `tags.json`, the topic names. This is the department's record of its videos. |
 | `src/covers/` | One 480×750 JPEG still per video, named by its id |
-| `lib/pages/` | One file per kind of page: `home.js`, `video-wall.js`, `video.js`, `tags.js`, `not-found.js`, with `layout.js` and `parts.js` for what they share |
-| `lib/` | Everything the build uses to write the pages: sorting and counting (`site.js`), related videos and series (`related.js`), the walls (`wall.js`), the covers (`images.js`), structured data, the sitemap, and robots.txt (`seo.js`), HTML escaping (`html.js`), and the data checks (`videos.js`) |
-| `src/js/` | Search, sorting, the link buttons, the player, and the wall in the browser, starting from `main.js` |
+| `lib/pages/` | One file per kind of page: `home.js`, `contact.js`, `video.js`, `not-found.js`, with `layout.js` and `parts.js` for what they share |
+| `lib/` | Everything the build uses to write the pages: sorting and counting (`site.js`), related videos and series (`related.js`), fallback showcase ordering (`wall.js`), the covers (`images.js`), structured data, the sitemap, and robots.txt (`seo.js`), HTML escaping (`html.js`), and the data checks (`videos.js`) |
+| `src/js/` | Search, inline topic filtering, sorting, the in-page video modal, the contact pitch form, link buttons, player controls, and motion in the browser, starting from `main.js` |
 | `src/css/` | The design, in cascade layers: tokens, base, layout, components, utilities |
 | `src/fonts/` | Self-hosted fonts and their licenses |
 | `scripts/` | `build.js`, `dev.js`, and `validate.js`, behind the npm commands above |

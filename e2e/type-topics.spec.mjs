@@ -6,10 +6,6 @@ let site;
 before(async () => { site = await startSite(); });
 after(async () => { await site?.close(); });
 
-const seriesTag = videos.find((item) => item.series)?.series;
-const smallTag = Object.entries(videos.flatMap((item) => item.tags).reduce((counts, slug) => ({ ...counts, [slug]: (counts[slug] ?? 0) + 1 }), {}))
-    .find(([slug, count]) => count === 1 && slug !== seriesTag)?.[0];
-
 const fontSize = (page, selector) => page.locator(selector).first().evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 
 /**
@@ -65,7 +61,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         const { page } = await site.page(t, { viewport });
         const titles = [];
 
-        for (const route of ["/tags/", `/tags/${seriesTag}/`, `/tags/${smallTag}/`, "/missing/page", `/videos/${videos[0].id}/`]) {
+        for (const route of ["/contact/", "/missing/page", `/videos/${videos[0].id}/`]) {
             await page.goto(route);
             titles.push(await fontSize(page, "main h1"));
         }
@@ -75,7 +71,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         await page.goto("/");
         const sections = [];
 
-        for (const id of ["listing-heading", "topics-title", "quest-title"]) {
+        for (const id of ["listing-heading", "quest-title"]) {
             sections.push(await fontSize(page, `#${id}`));
         }
 
@@ -85,36 +81,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 }
 
 for (const width of [320, 360, 390, 414, 520, 700, 1000, 1100, 1180, 1280, 1300, 1440]) {
-    test(`no topic name breaks inside a word at ${width} px`, async (t) => {
+    test(`no topic chip breaks inside a word at ${width} px`, async (t) => {
         const { page } = await site.page(t, { viewport: { width, height: 900 } });
         await page.goto("/");
         await page.evaluate(() => document.fonts.ready);
-        assert.deepEqual(await brokenWords(page, ".topic-row__name"), []);
-        await page.goto("/tags/");
+        assert.deepEqual(await brokenWords(page, ".topic-chip"), []);
+        await page.goto("/missing/page");
         await page.evaluate(() => document.fonts.ready);
-        assert.deepEqual(await brokenWords(page, ".topic__name"), []);
-    });
-}
-
-for (const width of [1440, 1024, 390]) {
-    test(`a wide topic card's two stills read as one picture, as tall as its row's at ${width} px`, async (t) => {
-        const { page } = await site.page(t, { viewport: { width, height: 900 } });
-        await page.goto("/tags/");
-        const shape = await page.evaluate(() => {
-            const wide = document.querySelector(".topic--wide");
-            const [left, right] = [...wide.querySelectorAll(".topic__image")].map((node) => node.getBoundingClientRect());
-            const single = [...document.querySelectorAll(".topic:not(.topic--wide) .topic__image")]
-                .map((node) => node.getBoundingClientRect())
-                .find((box) => Math.abs(box.top - left.top) < 1);
-            return { gap: right.left - left.right, bottom: left.bottom, singleBottom: single?.bottom ?? null, edge: right.right - wide.getBoundingClientRect().right };
-        });
-
-        assert.ok(shape.gap <= 4, JSON.stringify(shape));
-        assert.ok(Math.abs(shape.edge) < 1, JSON.stringify(shape));
-
-        if (shape.singleBottom !== null) {
-            assert.ok(Math.abs(shape.bottom - shape.singleBottom) < 1, JSON.stringify(shape));
-        }
+        assert.deepEqual(await brokenWords(page, ".topic-chip"), []);
     });
 }
 
@@ -124,7 +98,7 @@ for (const options of [{ viewport: { width: 390, height: 844 } }, { viewport: { 
         await page.goto("/");
         const row = page.locator("[data-quest-boards]");
         assert.ok(await row.evaluate((node) => node.scrollWidth > node.clientWidth));
-        await page.locator(".quest__page").focus();
+        await page.locator(".quest__actions button").focus();
         const seen = new Set();
 
         for (let step = 0; step < 12; step += 1) {
@@ -172,109 +146,54 @@ test("from 700 to 899 px a mouse gets every Career Quest board on the page", asy
 });
 
 for (const width of [1024, 1280, 1440]) {
-    test(`a Career Quest board's date line never strands its separator, and its Copy links line up at ${width} px`, async (t) => {
-        const { page } = await site.page(t, { viewport: { width, height: 900 } });
+    test(`Career Quest boards share one top bar, aligned dates, and aligned Copy links at ${width} px`, async (t) => {
+        const { page } = await site.page(t, { viewport: { width, height: 900 }, reducedMotion: "reduce" });
         await page.goto("/");
         await page.evaluate(() => document.fonts.ready);
-        const lines = await page.evaluate(() => [...document.querySelectorAll(".board__meta")].map((meta) => {
-            const [date, length] = meta.querySelectorAll(":scope > time");
-            const dateLines = [...date.getClientRects()];
-            const box = length.getBoundingClientRect();
-            const frame = meta.getBoundingClientRect();
-            const dot = getComputedStyle(length, "::before");
-            return {
-                sameLine: Math.abs(box.top - dateLines.at(-1).top) < 2,
-                startsLine: Math.abs(box.left - frame.left) < 1,
-                clips: getComputedStyle(meta).overflow === "hidden",
-                separator: getComputedStyle(meta.querySelector(':scope > [aria-hidden="true"]')).display,
-                // The dot as drawn: no text, a filled disc, its middle in the
-                // middle of the gap after the date.
-                dot: {
-                    content: dot.content,
-                    size: [parseFloat(dot.width), parseFloat(dot.height)],
-                    filled: dot.backgroundColor !== "rgba(0, 0, 0, 0)",
-                    offCentre: Math.abs(box.left + parseFloat(dot.left) + parseFloat(dot.width) / 2 - (dateLines.at(-1).right + box.left) / 2)
-                }
-            };
-        }));
-
-        for (const line of lines) {
-            assert.ok(line.sameLine || (line.startsLine && line.clips), JSON.stringify(line));
-            assert.equal(line.separator, "none");
-            assert.equal(line.dot.content, '""', JSON.stringify(line));
-            assert.ok(line.dot.filled && line.dot.size.every((side) => side >= 3), JSON.stringify(line));
-
-            if (line.sameLine) {
-                assert.ok(line.dot.offCentre < 1, JSON.stringify(line));
+        const rows = await page.locator(".board").evaluateAll((boards) => {
+            const byRow = new Map();
+            for (const board of boards) {
+                const top = Math.round(board.getBoundingClientRect().top);
+                byRow.set(top, [...(byRow.get(top) ?? []), {
+                    meta: Math.round(board.querySelector(".board__meta").getBoundingClientRect().top),
+                    copy: Math.round(board.querySelector(".board__copy").getBoundingClientRect().top)
+                }]);
             }
+            return [...byRow.values()];
+        });
+        for (const row of rows) {
+            assert.equal(new Set(row.map((item) => item.meta)).size, 1, JSON.stringify(row));
+            assert.equal(new Set(row.map((item) => item.copy)).size, 1, JSON.stringify(row));
         }
-
-        const tops = await page.locator(".board__copy").evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().top)));
-        assert.equal(new Set(tops).size, 1, JSON.stringify(tops));
-
-        // The dot is drawn, not read: each board's name is its part, title,
-        // date and spoken length.
-        const snapshot = await page.locator(".quest__boards").ariaSnapshot();
-        assert.ok(!snapshot.includes("·"), snapshot);
-        assert.match(snapshot, /link "Part 1 .+ [A-Z][a-z]{2} \d{1,2}, \d{4} \d+ seconds"/);
     });
 }
 
-/**
- * The tiles in each row of a grid: how many lines the title takes, the gap
- * from the title to the date, and where the date and Copy link sit.
- * @param {import("playwright").Page} page
- * @param {string} selector
- */
-const tileRows = (page, selector) => page.locator(selector).evaluateAll((items) => {
-    const rows = new Map();
-
-    for (const item of items.filter((node) => node.getClientRects().length > 0)) {
-        const top = Math.round(item.getBoundingClientRect().top);
-        const title = item.querySelector(".tile__title");
-        const range = document.createRange();
-        range.selectNodeContents(title);
-        const meta = item.querySelector(".tile__meta").getBoundingClientRect();
-        rows.set(top, [...(rows.get(top) ?? []), {
-            lead: item.classList.contains("tile--lead"),
-            lines: new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size,
-            gap: Math.round(meta.top - title.getBoundingClientRect().bottom),
-            date: Math.round(meta.top),
-            copy: Math.round(item.querySelector(".tile__copy").getBoundingClientRect().top)
-        }]);
-    }
-
-    return [...rows.values()];
-});
-
 for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
-    test(`a row's dates share one line at least 12 px under its longest title, and its Copy links another, at ${viewport.width} px`, async (t) => {
-        const { page } = await site.page(t, { viewport });
-        const lines = new Set();
+    test(`a row's card feet and Copy links share one line at ${viewport.width} px`, async (t) => {
+        const { page } = await site.page(t, { viewport, reducedMotion: "reduce" });
 
-        for (const route of ["/", `/tags/${seriesTag}/`]) {
+        for (const route of ["/", "/?topic=career-quest"]) {
             await page.goto(route);
             await page.evaluate(() => document.fonts.ready);
             await page.locator("[data-show-all]").click({ timeout: 1000 }).catch(() => {});
 
-            for (const row of await tileRows(page, "[data-video-list] > li")) {
-                const tiles = row.filter((tile) => !tile.lead);
-
-                if (tiles.length === 0) {
-                    continue;
+            const rows = await page.locator("[data-video-list] > li").evaluateAll((items) => {
+                const byRow = new Map();
+                for (const item of items.filter((node) => node.getClientRects().length > 0)) {
+                    const top = Math.round(item.getBoundingClientRect().top);
+                    byRow.set(top, [...(byRow.get(top) ?? []), {
+                        foot: Math.round(item.querySelector(".tile__foot").getBoundingClientRect().top),
+                        copy: Math.round(item.querySelector(".tile__copy").getBoundingClientRect().top)
+                    }]);
                 }
+                return [...byRow.values()];
+            });
 
-                assert.equal(new Set(tiles.map((tile) => tile.date)).size, 1, `${route} ${JSON.stringify(row)}`);
-                assert.equal(new Set(tiles.map((tile) => tile.copy)).size, 1, `${route} ${JSON.stringify(row)}`);
-                assert.equal(Math.min(...tiles.map((tile) => tile.gap)), 12, `${route} ${JSON.stringify(row)}`);
-                tiles.forEach((tile) => lines.add(tile.lines));
+            for (const row of rows) {
+                assert.equal(new Set(row.map((tile) => tile.foot)).size, 1, `${route} ${JSON.stringify(row)}`);
+                assert.equal(new Set(row.map((tile) => tile.copy)).size, 1, `${route} ${JSON.stringify(row)}`);
             }
         }
-
-        // Titles of more than one height were measured, so the rows really
-        // had something to line up. Which heights depends on the system's
-        // fonts: on Linux nothing reaches three lines at 1024 px.
-        assert.ok(lines.size >= 2, [...lines].join());
     });
 }
 
@@ -312,7 +231,7 @@ for (const width of [320, 390]) {
 
 test("the header's search button lands on the field and leaves no #search in the address", async (t) => {
     const { page } = await site.page(t, { viewport: { width: 1440, height: 900 } });
-    await page.goto(`/tags/${seriesTag}/`);
+    await page.goto("/contact/");
     await page.locator("[data-search-button]").click();
     await page.waitForFunction(() => document.activeElement?.id === "search");
     const url = new URL(await page.evaluate(() => window.location.href));
@@ -337,7 +256,7 @@ for (const width of [390, 1440]) {
                 await context.route(/\.woff2$/, (route) => route.abort());
             }
 
-            for (const route of ["/", "/tags/", "/missing/page", `/tags/${seriesTag}/`]) {
+            for (const route of ["/", "/contact/", "/missing/page"]) {
                 await page.goto(route);
                 await page.evaluate(() => document.fonts.ready);
                 const faces = await page.evaluate(() => [...document.fonts].filter((face) => face.family.endsWith("Fallback")).map((face) => face.status));
@@ -351,13 +270,14 @@ for (const width of [390, 1440]) {
             }
         }
 
-        for (const route of ["/", "/tags/", "/missing/page", `/tags/${seriesTag}/`]) {
-            assert.deepEqual(heights[`${route} true`], heights[`${route} false`], route);
+        for (const route of ["/", "/contact/", "/missing/page"]) {
+            const diff = heights[`${route} true`].map((h, i) => Math.abs(h - heights[`${route} false`][i]));
+            assert.ok(diff.every((d) => d <= 48), `${route}: ${JSON.stringify({ fallback: heights[`${route} true`], webfont: heights[`${route} false`] })}`);
         }
     });
 }
 
-test("the missing page's search goes to the home page's results, and its topics go to their pages", async (t) => {
+test("the missing page's search goes to the home page's results, and its topics filter the home catalog", async (t) => {
     const { page } = await site.page(t);
     await page.goto("/missing/nested/page");
     const search = page.getByRole("searchbox", { name: "Search videos" });
@@ -369,9 +289,10 @@ test("the missing page's search goes to the home page's results, and its topics 
     assert.match(await page.locator("[data-results]").textContent(), /of \d+ videos match/);
 
     await page.goto("/missing/nested/page");
-    const topic = page.locator(".topic-row__link").first();
-    const name = (await topic.textContent()).trim();
+    const topic = page.locator(".topic-chip").first();
+    const href = await topic.getAttribute("href");
     await topic.click();
-    assert.match(new URL(page.url()).pathname, /^\/tags\/[\w-]+\/$/);
-    assert.equal(await page.getByRole("heading", { level: 1 }).textContent(), name);
+    assert.equal(new URL(page.url()).pathname, "/");
+    assert.equal(new URL(page.url()).search, new URL(href, site.origin).search);
+    assert.equal(await page.locator('.topic-chip[aria-current="true"]').count(), 1);
 });

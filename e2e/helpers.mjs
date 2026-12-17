@@ -76,7 +76,10 @@ export const startSite = async ({ dataFile, tagsFile } = {}) => {
             server.listen(0, "127.0.0.1", resolve);
         });
         const origin = `http://127.0.0.1:${server.address().port}`;
-        browser = await chromium.launch({ headless: true });
+        browser = await chromium.launch({
+            headless: true,
+            ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {})
+        });
         return {
             origin,
             close,

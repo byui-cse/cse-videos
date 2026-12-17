@@ -1,45 +1,39 @@
 /**
- * The index: every video in a six-column grid on paper, newest first, the
- * newest drawn two by two. A section's heading row holds its title with a
- * short line beside it, and for a list, the toolbar: order and a link to
- * this exact view. Stills zoom a little inside a fixed frame when pointed
- * at; the layout never moves.
+ * The catalog index: inline topic filter bar over a uniform five-column grid
+ * of framed white video cards on cool off-white ground. Search, topic chips,
+ * and sort smoothly FLIP-reflow the grid in place.
  */
 .index {
-	padding: 96px 0 128px;
+	padding: clamp(44px, 4.8vw, 60px) 0 clamp(60px, 6vw, 80px);
 	background: var(--paper);
 }
 
 .index--tag {
-	padding: 72px 0 120px;
+	padding: clamp(40px, 4.5vw, 56px) 0 clamp(64px, 6.5vw, 88px);
 }
 
 .section-head {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
+	align-items: flex-end;
 	justify-content: space-between;
-	gap: 16px 48px;
-	margin-bottom: 48px;
+	gap: 16px 32px;
+	margin-bottom: 22px;
 }
 
-/* A search sent from the field brings this heading to the top of the
-   screen, with a little room above it. */
 .index .section-title {
 	scroll-margin-top: 24px;
 }
 
 .section-head__intro {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: baseline;
-	gap: 12px 40px;
+	display: grid;
+	gap: 6px;
 }
 
 .section-head__lede {
-	max-width: 60ch;
+	max-width: 56ch;
 	color: var(--muted);
-	font-size: var(--step-1);
+	font-size: 16px;
 	line-height: 1.45;
 }
 
@@ -47,15 +41,16 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 12px 24px;
+	gap: 10px 14px;
 }
 
 .sort {
 	display: flex;
 	flex: 0 0 auto;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
 	color: var(--muted);
+	font-size: 14px;
 	font-weight: 600;
 }
 
@@ -69,9 +64,9 @@
 	content: "";
 	position: absolute;
 	top: 50%;
-	right: 16px;
-	width: 8px;
-	height: 8px;
+	right: 14px;
+	width: 7px;
+	height: 7px;
 	border-right: 2px solid currentColor;
 	border-bottom: 2px solid currentColor;
 	transform: translateY(-70%) rotate(45deg);
@@ -80,25 +75,111 @@
 
 .sort__select {
 	min-height: 44px;
-	padding: 0 44px 0 14px;
-	border: 2px solid var(--muted);
-	border-radius: 4px;
+	padding: 0 38px 0 14px;
+	border: 1.5px solid var(--line-strong);
+	border-radius: var(--radius-sm);
 	background: var(--surface);
 	color: var(--ink);
+	font-size: 14px;
 	font-weight: 600;
 	cursor: pointer;
 	-webkit-appearance: none;
 	appearance: none;
+	transition: border-color 160ms var(--state);
 }
 
 .sort__select:hover {
 	border-color: var(--blue);
 }
 
+/* Inline topic filter bar */
+.topic-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 28px;
+}
+
+.topic-chip {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 7px;
+	min-height: 38px;
+	padding: 0 13px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--ink);
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 160ms var(--state),
+		border-color 160ms var(--state),
+		color 160ms var(--state),
+		transform 120ms var(--state);
+}
+
+.topic-chip:hover {
+	border-color: var(--blue);
+	color: var(--blue);
+}
+
+.topic-chip:active {
+	transform: scale(0.97);
+}
+
+.topic-chip__count {
+	color: var(--muted);
+	font-size: 13px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+.topic-chip[aria-current="true"] {
+	border-color: var(--band-deep);
+	background: var(--band-deep);
+	color: #fff;
+}
+
+.topic-chip[aria-current="true"] .topic-chip__count {
+	color: var(--on-band-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+	.topic-chip[aria-current="true"] {
+		border-color: var(--blue);
+		background: var(--blue);
+		color: #fff;
+	}
+
+	.topic-chip[aria-current="true"] .topic-chip__count {
+		color: var(--on-blue-muted);
+	}
+}
+
+.topic-chip--all-link {
+	border-color: transparent;
+	background: transparent;
+	color: var(--link);
+	padding-inline: 8px;
+}
+
+.topic-chip--all-link:hover {
+	border-color: transparent;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+/* Uniform five-column framed card grid */
 .grid {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 40px 24px;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 20px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -112,6 +193,20 @@
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	transition:
+		transform 240ms var(--ease-spring),
+		border-color 200ms var(--state),
+		box-shadow 240ms var(--state);
+}
+
+.tile:hover {
+	border-color: var(--line-strong);
+	box-shadow: var(--card-shadow-hover);
+	transform: translateY(-3px);
 }
 
 .tile__link {
@@ -122,110 +217,162 @@
 }
 
 .tile__image {
+	position: relative;
 	display: block;
 	aspect-ratio: 480 / 750;
 	overflow: hidden;
-	border-radius: 0;
 	background: var(--tint);
 }
 
-.tile__title {
-	display: block;
-	padding-top: 12px;
-	color: var(--ink);
-	font-size: 18px;
-	font-weight: 600;
-	line-height: 1.3;
-}
-
-.tile__link:hover .tile__title,
-.tile__link:focus-visible .tile__title {
-	text-decoration: underline 2px;
-	text-underline-offset: 3px;
-}
-
 .tile__image img {
-	transition: transform 250ms var(--state);
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 320ms var(--state);
 }
 
 .tile__link:hover .tile__image img,
 .tile__link:focus-visible .tile__image img {
-	transform: scale(1.04);
+	transform: scale(1.035);
 }
 
-/* Every tile in a row is as tall as the row. Its date and Copy link sit at
-   its foot, at least 12 px under its title, so a row's dates share one line
-   and its links another, however its titles wrap. */
+.tile__duration {
+	position: absolute;
+	right: 8px;
+	bottom: 8px;
+	padding: 3px 7px;
+	border-radius: 4px;
+	background: rgb(15 23 34 / 86%);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+
+.tile__series {
+	position: absolute;
+	top: 8px;
+	left: 8px;
+	padding: 3px 8px;
+	border-radius: 4px;
+	background: var(--band-deep);
+	color: var(--gold);
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1.2;
+	letter-spacing: 0.02em;
+}
+
+.tile__head {
+	display: block;
+	padding: 13px 14px 0;
+}
+
+.tile__title {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--ink);
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.3;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.tile__link:hover .tile__title,
+.tile__link:focus-visible .tile__title {
+	color: var(--link);
+}
+
 .tile__line {
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
-	margin-top: auto;
-	padding-top: 12px;
+	flex: 1 0 auto;
+	padding: 6px 14px 12px;
 }
 
 .tile__meta {
+	margin-bottom: 10px;
 	color: var(--muted);
-	font-size: 16px;
+	font-size: 13px;
 	line-height: 1.3;
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
 
-.tile__copy {
-	min-height: 44px;
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--link);
-	font-size: 16px;
+.tile__foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: auto;
+	padding-top: 10px;
+	border-top: 1px solid var(--line);
+}
+
+.tile__topic {
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 12px;
 	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tile__copy {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 5px;
+	min-height: 30px;
+	padding: 4px 9px;
+	border: 0;
+	border-radius: 5px;
+	background: var(--surface-subtle);
+	color: var(--link);
+	font-size: 12px;
+	font-weight: 700;
 	white-space: nowrap;
 	cursor: pointer;
+	transition: background-color 160ms var(--state), color 160ms var(--state), transform 120ms var(--state);
 }
 
 .tile__copy:hover {
-	text-decoration: underline 1px;
-	text-underline-offset: 3px;
+	background: var(--blue);
+	color: #fff;
+}
+
+.tile__copy:active {
+	transform: scale(0.95);
 }
 
 .tile__now {
 	display: block;
-	margin-top: 6px;
+	margin-top: 4px;
 	color: var(--mark);
+	font-size: 13px;
 	font-weight: 700;
 }
 
-.tile--current .tile__image {
-	outline: 3px solid var(--blue);
-	outline-offset: -3px;
+.tile--current {
+	border-color: var(--blue);
+	box-shadow: 0 0 0 2px rgb(0 101 176 / 25%);
 }
 
-/* The newest reel is the index's one change of scale: it fills two columns
-   by two rows. */
+/* On small topic pages with 1 or 2 videos, give them generous presence. */
 .grid > .tile--lead {
 	grid-column: span 2;
-	grid-row: span 2;
 }
 
 .tile--lead .tile__title {
-	padding-top: 16px;
 	font-family: var(--display);
-	font-size: var(--step-3);
+	font-size: var(--h4);
 	font-weight: 800;
-	line-height: 1.12;
-	letter-spacing: -0.015em;
+	line-height: 1.15;
+	-webkit-line-clamp: 3;
 }
 
-/* Its date and Copy link stay with its title; the cell's foot is left
-   open. */
-.tile--lead .tile__line {
-	margin-top: 0;
-	padding-top: 8px;
-}
-
-/* On a phone the index opens on its first videos; the rest wait for "Show
-   all", which only a phone shows. */
 .index__more {
 	display: none;
 }
@@ -241,40 +388,41 @@
 }
 
 .empty {
-	max-width: 60ch;
-	padding: 24px 0 8px;
-	font-size: var(--step-1);
-	line-height: 1.45;
+	max-width: 56ch;
+	padding: 36px 0 12px;
+	font-size: 17px;
+	line-height: 1.5;
 }
 
 .empty p {
-	margin-bottom: 16px;
+	margin-bottom: 14px;
 }
 
 .empty__line {
 	font-family: var(--display);
-	font-size: var(--step-3);
+	font-size: var(--h3);
 	font-weight: 800;
 	line-height: 1.12;
 	letter-spacing: -0.015em;
 }
 
 .more {
-	padding: 96px 0 112px;
+	padding: 64px 0 80px;
 	border-top: 1px solid var(--line);
-	background: var(--surface);
+	background: var(--paper);
 }
 
 .more .section-title--small {
-	margin-bottom: 40px;
+	margin-bottom: 28px;
 }
 
 .more--series {
-	padding: 88px 0 96px;
-	background: var(--tint);
+	padding: 64px 0 72px;
+	background: var(--ice);
+	border-top: 1px solid var(--ice-line);
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1140px) {
 	.grid {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
@@ -284,25 +432,29 @@
 	}
 }
 
+@media (max-width: 840px) {
+	.grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
 @media (max-width: 699px) {
 	.index {
-		padding: 64px 0 96px;
+		padding: 36px 0 56px;
 	}
 
 	.index--tag {
-		padding: 48px 0 88px;
+		padding: 36px 0 64px;
 	}
 
 	.section-head {
 		align-items: flex-start;
-		margin-bottom: 36px;
+		margin-bottom: 16px;
 	}
 
-	/* The order menu and the list's link button share one row: the menu
-	   names itself, and the button reads as a link, like Copy link under a
-	   still. */
 	.section-head__tools {
-		gap: 4px 20px;
+		width: 100%;
+		justify-content: space-between;
 	}
 
 	.sort__label {
@@ -315,28 +467,59 @@
 		white-space: nowrap;
 	}
 
-	.section-head__tools .copy-link__button,
-	.section-head__tools .copy-link__button:hover {
-		min-height: 44px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--link);
+	.topic-bar {
+		flex-wrap: nowrap;
+		margin-inline: calc(-1 * var(--gutter));
+		margin-bottom: 20px;
+		padding: 2px var(--gutter) 6px;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 
-	.section-head__tools .copy-link__button:hover {
-		text-decoration: underline 1px;
-		text-underline-offset: 3px;
+	.topic-bar::-webkit-scrollbar {
+		display: none;
+	}
+
+	.topic-chip {
+		min-height: 40px;
 	}
 
 	.grid,
 	.grid--parts {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 28px 12px;
+		gap: 12px;
+	}
+
+	.grid > .tile--lead {
+		grid-column: span 2;
+	}
+
+	.tile {
+		border-radius: var(--radius-md);
+	}
+
+	.tile__head {
+		padding: 10px 10px 0;
 	}
 
 	.tile__title {
-		font-size: 17px;
+		font-size: 14px;
+	}
+
+	.tile__line {
+		padding: 5px 10px 10px;
+	}
+
+	.tile__foot {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
+		padding-top: 8px;
+	}
+
+	.tile__copy {
+		min-height: 36px;
+		padding: 6px 10px;
 	}
 
 	.tile--folded {
@@ -345,10 +528,11 @@
 
 	.index__more {
 		display: block;
-		margin-top: 32px;
+		margin-top: 24px;
 	}
 
-	.more {
-		padding: 64px 0 80px;
+	.more,
+	.more--series {
+		padding: 48px 0 60px;
 	}
 }
