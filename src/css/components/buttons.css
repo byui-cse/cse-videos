@@ -1,24 +1,28 @@
 /**
- * Square block buttons with 4 px corners: BYU-I blue with white text, or
- * white with a blue border. No pills.
+ * Buttons with 6 px corners: BYU-I blue primary, or crisp white outline.
  */
 .button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 48px;
-	padding: 0 20px;
-	border: 2px solid var(--blue);
-	border-radius: 4px;
+	gap: 8px;
+	min-height: 44px;
+	padding: 0 18px;
+	border: 1.5px solid var(--blue);
+	border-radius: var(--radius-sm);
 	background: var(--blue);
 	color: #fff;
-	font-size: 16px;
-	font-weight: 600;
+	font-size: 15px;
+	font-weight: 700;
 	line-height: 1;
 	text-decoration: none;
 	white-space: nowrap;
 	cursor: pointer;
-	transition: background-color 180ms var(--state), color 180ms var(--state);
+	transition:
+		background-color 180ms var(--state),
+		border-color 180ms var(--state),
+		color 180ms var(--state),
+		transform 140ms var(--state);
 }
 
 .button:hover {
@@ -26,7 +30,12 @@
 	background: var(--band);
 }
 
+.button:active {
+	transform: scale(0.98);
+}
+
 .button--light {
+	border-color: var(--line-strong);
 	background: var(--light-button);
 	color: var(--light-button-ink);
 }
@@ -34,19 +43,23 @@
 .button--light:hover {
 	border-color: var(--blue);
 	background: var(--light-button-hover);
+	color: var(--blue);
 }
 
-/* On paper in dark mode a white block would glare; it keeps its blue edge. */
 @media (prefers-color-scheme: dark) {
 	.index .button--light,
+	.quest .button--light,
 	.empty .button {
-		border-color: var(--link);
-		background: transparent;
+		border-color: var(--line-strong);
+		background: var(--surface);
 		color: var(--ink);
 	}
 
 	.index .button--light:hover,
+	.quest .button--light:hover,
 	.empty .button:hover {
+		border-color: var(--link);
 		background: var(--tint);
+		color: #fff;
 	}
 }

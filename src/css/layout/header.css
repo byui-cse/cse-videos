@@ -1,13 +1,13 @@
 /**
- * The header: a BYU-I blue utility bar naming the department, over a white
- * masthead with the wordmark set in type, the links, and the search button.
- * Every link in it is a 44 px target on a touch screen.
+ * The header: official BYU-Idaho blue utility bar over a crisp white masthead
+ * with the CSE Videos wordmark, hairline department divider, navigation, and
+ * search access. Every link is a 44 px touch target on coarse pointers.
  */
 .utility {
 	min-height: 36px;
 	background: var(--blue);
 	color: #fff;
-	font-size: 16px;
+	font-size: 14px;
 	line-height: 1;
 }
 
@@ -28,9 +28,6 @@
 	display: none;
 }
 
-/* Each link carries 8 px of the space between them, so its focus ring fits
-   inside the bar; the last one's sits past the edge, so its text lines up
-   with the masthead's. */
 .utility__links {
 	display: flex;
 	flex: 0 0 auto;
@@ -48,14 +45,15 @@
 	color: #fff;
 	text-decoration: none;
 	white-space: nowrap;
+	opacity: 0.95;
+	transition: opacity 160ms var(--state);
 }
 
 .utility a:hover {
 	text-decoration: underline;
+	opacity: 1;
 }
 
-/* The bar is as tall as its links, so the ring goes inside them, where the
-   whole of it shows against the blue. */
 .utility :focus-visible {
 	outline-color: #fff;
 	outline-offset: -3px;
@@ -70,7 +68,7 @@
 }
 
 .masthead {
-	height: 88px;
+	height: 76px;
 	border-bottom: 1px solid var(--line);
 	background: var(--surface);
 }
@@ -78,16 +76,16 @@
 .masthead__inner {
 	display: flex;
 	align-items: center;
-	gap: 32px;
+	gap: 28px;
 	height: 100%;
 }
 
-/* Padded to a 44 px target around the type. */
 .wordmark {
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	gap: 14px;
-	padding-block: 7px;
+	min-height: 44px;
+	padding-block: 6px;
 	color: var(--wordmark);
 	text-decoration: none;
 	white-space: nowrap;
@@ -95,15 +93,21 @@
 
 .wordmark__name {
 	font-family: var(--display);
-	font-size: 30px;
+	font-size: 28px;
 	font-weight: 800;
 	line-height: 1;
-	letter-spacing: -0.01em;
+	letter-spacing: -0.015em;
+}
+
+.wordmark__sep {
+	width: 1px;
+	height: 20px;
+	background: var(--line-strong);
 }
 
 .wordmark__department {
 	color: var(--muted);
-	font-size: 17px;
+	font-size: 15px;
 	font-weight: 600;
 }
 
@@ -113,39 +117,63 @@
 
 .site-nav__list {
 	display: flex;
-	gap: 32px;
+	gap: 28px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
 .site-nav__link {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	min-width: 44px;
 	min-height: 44px;
 	color: var(--ink);
-	font-size: 18px;
-	font-weight: 500;
+	font-size: 16px;
+	font-weight: 600;
 	text-decoration: none;
 	white-space: nowrap;
+	transition: color 160ms var(--state);
 }
 
 .site-nav__narrow {
 	display: none;
 }
 
-.site-nav__link:hover {
-	text-decoration: underline 1px;
-	text-underline-offset: 10px;
+.site-nav__link::after {
+	content: "";
+	position: absolute;
+	right: 0;
+	bottom: 4px;
+	left: 0;
+	height: 3px;
+	border-radius: 2px;
+	background: var(--mark);
+	transform: scaleX(0);
+	transform-origin: center;
+	transition: transform 220ms var(--state);
 }
 
-/* The current page, and pages inside its section, carry byui.edu's 3 px mark. */
+.site-nav__link:hover {
+	color: var(--link);
+}
+
+.site-nav__link:hover::after {
+	transform: scaleX(1);
+	opacity: 0.35;
+}
+
 .site-nav__link[aria-current="page"],
 .site-nav__link--section {
-	text-decoration: underline 3px var(--mark);
-	text-underline-offset: 10px;
+	color: var(--link);
+}
+
+.site-nav__link[aria-current="page"]::after,
+.site-nav__link--section::after {
+	transform: scaleX(1);
+	opacity: 1;
 }
 
 .search-button {
@@ -154,37 +182,39 @@
 	place-items: center;
 	width: 44px;
 	height: 44px;
-	border: 2px solid var(--blue);
-	border-radius: 4px;
-	color: var(--blue);
+	border: 1.5px solid var(--line-strong);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--ink);
+	transition: border-color 160ms var(--state), background-color 160ms var(--state), color 160ms var(--state);
 }
 
 .search-button:hover {
+	border-color: var(--blue);
 	background: var(--blue);
 	color: #fff;
 }
 
+/* On desktop home the search bar sits right in the hero below, so avoid double search buttons. */
+@media (min-width: 700px) {
+	.page-home .search-button {
+		display: none;
+	}
+}
+
 @media (prefers-color-scheme: dark) {
-	/* The footer band's deeper blue, so the bar doesn't glare over a dark
-	   page. */
 	.utility {
 		background: #00477c;
-	}
-
-	.search-button {
-		border-color: var(--mark);
-		color: var(--mark);
 	}
 }
 
 @media (max-width: 1099px) {
+	.wordmark__sep,
 	.wordmark__department {
 		display: none;
 	}
 }
 
-/* A phone keeps the search button and the three main links, on one 64 px
-   row; the series is on the home page and in the footer. */
 @media (max-width: 699px) {
 	.utility__long,
 	.utility__department {
@@ -217,11 +247,12 @@
 	}
 
 	.wordmark {
-		padding-block: 12px;
+		min-height: 44px;
+		padding-block: 6px;
 	}
 
 	.wordmark__name {
-		font-size: 20px;
+		font-size: 21px;
 	}
 
 	.site-nav__series {
@@ -233,13 +264,7 @@
 	}
 
 	.site-nav__link {
-		font-size: 16px;
-	}
-
-	.site-nav__link[aria-current="page"],
-	.site-nav__link--section,
-	.site-nav__link:hover {
-		text-underline-offset: 8px;
+		font-size: 15px;
 	}
 }
 
@@ -253,20 +278,16 @@
 	}
 
 	.site-nav__list {
-		gap: 8px;
+		gap: 6px;
 	}
 }
 
-/* Under 360 px All videos gives way, since the wordmark goes to the same
-   page, so the wordmark, two links and the search button keep one row and
-   the hero keeps the first screen. */
 @media (max-width: 359px) {
 	.site-nav__videos {
 		display: none;
 	}
 }
 
-/* Narrower still, the search button takes a second row, at its end. */
 @media (max-width: 319px) {
 	.masthead {
 		height: auto;
@@ -285,28 +306,16 @@
 	}
 }
 
-/* Just above the phone layout the four links close up a little. */
-@media (min-width: 700px) and (max-width: 719px) {
-	.site-nav__list {
-		gap: 24px;
-	}
-}
-
-/* A phone held sideways, or a laptop zoomed far in, takes the phone's
-   masthead, so the page under it keeps most of the screen. */
 @media (min-width: 700px) and (max-height: 500px) {
 	.masthead {
 		height: 64px;
 	}
 
-	.wordmark {
-		padding-block: 12px;
-	}
-
 	.wordmark__name {
-		font-size: 20px;
+		font-size: 21px;
 	}
 
+	.wordmark__sep,
 	.wordmark__department {
 		display: none;
 	}

@@ -1,45 +1,37 @@
 /**
- * The featured series on band-deep, the navy of every band: its head in two
- * halves on the page's columns (the title left, the line and the actions
- * right, on the title's baseline), then its five boards edge to edge as one
- * level, in part order. A board lifts 4 px with a gold edge when pointed at
- * or focused; gold means "lit" here. Under 700 px, and under 900 px on a
- * touch screen, the boards are a swipe row; from 700 to 899 px a mouse gets
- * them all on the page, three and two.
+ * Featured series band (Career Quest) on soft ice-blue ground so it
+ * separates cleanly from both the off-white catalog above and the BYU-I blue
+ * footer below. Five spaced white cards with deep navy numbered headers and
+ * a subtle progress rail across the top.
  */
 .quest {
-	padding: var(--section-m) 0;
-	background: var(--band-deep);
-	color: #fff;
-}
-
-.quest :focus-visible {
-	outline-color: #fff;
+	padding: clamp(52px, 5.5vw, 72px) 0 clamp(60px, 6vw, 80px);
+	border-top: 1px solid var(--ice-line);
+	background: var(--ice);
+	color: var(--ink);
 }
 
 .quest__head {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	align-items: baseline;
-	gap: 24px;
-	margin-bottom: 48px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 20px 32px;
+	margin-bottom: 28px;
 }
 
-.quest .section-title {
-	color: #fff;
+.quest__intro {
+	min-width: 0;
 }
 
-/* The measure is in em, not ch, so the line count is the same before and
-   after the web font arrives. */
 .quest__lede {
-	max-width: 26em;
-	color: var(--on-blue-muted);
-	font-size: var(--step-1);
+	max-width: 52ch;
+	margin-top: 8px;
+	color: var(--muted);
+	font-size: 17px;
 	line-height: 1.45;
-	text-wrap: balance;
 }
 
-/* A date never breaks across lines, nor a span within a month. */
 .quest__lede time {
 	white-space: nowrap;
 }
@@ -48,28 +40,52 @@
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	grid-column: 2;
-	gap: 12px;
+	gap: 10px 12px;
 }
 
-/* The series' own page, a plain link after the buttons, as tall as they are. */
 .quest__page {
 	display: inline-flex;
 	align-items: center;
-	min-height: 48px;
-	color: #fff;
-	font-weight: 600;
-	text-decoration: underline 1px;
-	text-underline-offset: 3px;
+	min-height: 44px;
+	padding-inline: 4px;
+	color: var(--link);
+	font-size: 15px;
+	font-weight: 700;
+	text-decoration: underline 1.5px;
+	text-underline-offset: 4px;
 }
 
 .quest__page:hover {
-	text-decoration-thickness: 2px;
+	color: var(--band-deep);
+}
+
+/* Progress rail across the five parts */
+.quest__track {
+	position: relative;
+	height: 3px;
+	margin-bottom: 20px;
+	overflow: hidden;
+	border-radius: 2px;
+	background: var(--ice-line);
+}
+
+.quest__progress {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: linear-gradient(90deg, var(--blue) 0%, var(--band-deep) 78%, var(--gold) 100%);
+	transform-origin: left center;
+	transition: transform 900ms var(--ease-spring);
+}
+
+.quest__track.is-waiting .quest__progress {
+	transform: scaleX(0);
 }
 
 .quest__boards {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 18px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -80,16 +96,28 @@
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	overflow: hidden;
+	border: 1px solid var(--ice-line);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	transition:
+		transform 240ms var(--ease-spring),
+		border-color 200ms var(--state),
+		box-shadow 240ms var(--state);
 }
 
 .board:hover,
 .board:focus-within {
 	z-index: 1;
+	border-color: var(--blue);
+	box-shadow: var(--card-shadow-hover);
+	transform: translateY(-4px);
 }
 
 .board__link {
-	display: block;
-	color: #fff;
+	display: flex;
+	flex-direction: column;
+	color: inherit;
 	text-decoration: none;
 }
 
@@ -97,144 +125,140 @@
 	outline: none;
 }
 
-/* The edge is drawn only when lit, so high contrast mode, which paints every
-   outline, still marks only the board in use. */
-.board__image {
-	display: block;
-	aspect-ratio: 480 / 750;
-	overflow: hidden;
-	border-radius: 0;
-	outline: 0 solid transparent;
-	outline-offset: 0;
-	background: var(--band);
-	transition: transform 150ms var(--state), outline-color 150ms var(--state);
-}
-
-.board__link:hover .board__image,
-.board__link:focus-visible .board__image {
-	outline: 3px solid var(--gold);
-	transform: translateY(-4px);
-}
-
-.board__part,
-.board__title,
-.board__meta {
-	display: block;
-	padding-right: 20px;
+.board__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 9px 12px;
+	background: var(--band-deep);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	font-variant-numeric: tabular-nums;
 }
 
 .board__part {
-	margin-top: 16px;
-	color: var(--on-blue-muted);
-	font-weight: 600;
+	color: var(--gold);
+}
+
+.board__len {
+	color: var(--on-band-muted);
+}
+
+.board__image {
+	display: block;
+	aspect-ratio: 480 / 620;
+	overflow: hidden;
+	outline: 0 solid transparent;
+	background: var(--band-deep);
+	transition: outline-color 150ms var(--state);
+}
+
+.board__image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center 62%;
+	transition: transform 320ms var(--state);
+}
+
+.board__link:hover .board__image img,
+.board__link:focus-visible .board__image img {
+	transform: scale(1.04);
+}
+
+.board__link:focus-visible .board__image {
+	outline: 3px solid var(--gold);
+	outline-offset: -3px;
+}
+
+.board__body {
+	display: block;
+	padding: 13px 14px 0;
 }
 
 .board__title {
-	margin-top: 2px;
+	display: block;
+	color: var(--ink);
 	font-family: var(--display);
-	font-size: var(--h4);
+	font-size: 20px;
 	font-weight: 800;
-	line-height: 1.2;
+	line-height: 1.18;
 	letter-spacing: -0.01em;
 }
 
 .board__link:hover .board__title,
 .board__link:focus-visible .board__title {
-	text-decoration: underline 2px;
-	text-underline-offset: 5px;
+	color: var(--link);
 }
 
-/* The date, then the length. Where both don't fit on one line the length
-   goes under the date, never its separator alone: the dot sits in the gap
-   before the length and is clipped when the length starts a line. */
-.board__meta {
+.board__foot {
 	display: flex;
-	flex-wrap: wrap;
-	column-gap: 1em;
-	margin-top: 8px;
-	overflow: hidden;
-	color: var(--on-blue-muted);
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: auto;
+	padding: 12px 14px;
+}
+
+.board__meta {
+	color: var(--muted);
+	font-size: 13px;
 	line-height: 1.3;
+	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
 
-.board__meta > [aria-hidden="true"] {
-	display: none;
-}
-
-.board__meta > time ~ time {
-	position: relative;
-	white-space: nowrap;
-}
-
-/* The dot is drawn, not set as a character, so it is never read as part of
-   the link's name in any browser: a 3 px disc in the middle of the gap, at
-   the height and about the size of a middle dot. */
-.board__meta > time ~ time::before {
-	content: "";
-	position: absolute;
-	top: calc(50% - 1.5px);
-	left: calc(-0.5em - 1.5px);
-	width: 3px;
-	height: 3px;
-	border-radius: 50%;
-	background: currentColor;
-}
-
-/* Copy link sits at the foot of its board, so a row's links line up however
-   its titles and dates wrap. */
 .board__copy {
-	align-self: flex-start;
-	margin-top: auto;
-	min-height: 44px;
-	padding: 0;
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 5px;
+	min-height: 30px;
+	padding: 4px 9px;
 	border: 0;
-	background: none;
-	color: #fff;
-	font-weight: 600;
-	text-decoration: underline 1px;
-	text-underline-offset: 3px;
+	border-radius: 5px;
+	background: var(--surface-subtle);
+	color: var(--link);
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
 	cursor: pointer;
+	transition: background-color 160ms var(--state), color 160ms var(--state);
 }
 
-@media (max-width: 899px) {
-	.quest__head {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 20px;
-		margin-bottom: 40px;
-	}
+.board__copy:hover {
+	background: var(--blue);
+	color: #fff;
+}
 
-	.quest__actions {
-		grid-column: auto;
-	}
-
+@media (max-width: 1040px) {
 	.quest__boards {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
-		row-gap: 32px;
 	}
 }
 
 @media (max-width: 699px), (max-width: 899px) and (pointer: coarse) {
-	/* The row is the containing block for the visually hidden labels inside
-	   it, so they scroll with it instead of widening the page. */
 	.quest__boards {
 		position: relative;
 		display: flex;
-		margin-right: calc(-1 * var(--gutter));
-		padding-top: 8px;
+		gap: 12px;
+		margin-inline: calc(-1 * var(--gutter));
+		padding: 4px var(--gutter) 8px;
 		overflow-x: auto;
 		overscroll-behavior-x: contain;
 		scroll-snap-type: x mandatory;
 		scrollbar-width: thin;
 	}
 
-	/* No still wider than 360 px, so two boards show from about 768 px. */
 	.board {
-		flex: 0 0 min(84vw, 360px);
+		flex: 0 0 min(74vw, 240px);
 		scroll-snap-align: start;
 	}
 
-	.board:last-child {
-		margin-right: var(--gutter);
+	.board__copy {
+		min-height: 36px;
+		padding: 6px 10px;
 	}
 }

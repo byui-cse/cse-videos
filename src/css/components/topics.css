@@ -1,122 +1,17 @@
 /**
- * Topics two ways, on paper. On the home page (and the missing page), a
- * directory of rows, each a small still beside the name as the link,
- * the count and running time; the rows start their names on one line, so a
- * name that wraps never sets its row off. The columns are as wide as the
- * longest word in a name needs: four from 1300 px, three from 1000, two from
- * 520, one under that. On the topics page, photo cards in six columns like
- * the index; the two most used topics take two cells and two stills, set
- * close as one picture and as tall as the rest.
+ * Topics directory: framed four-column card grid on /tags/ tailored for the
+ * consolidated topic groups, and clean compact rows on the 404 page.
  */
 .topics {
-	padding: var(--section-m) 0 var(--section-l);
+	padding: clamp(44px, 4.8vw, 64px) 0 clamp(64px, 6.5vw, 96px);
 	background: var(--paper);
 }
 
-/* Straight after the index, on the same paper, the index's foot is the gap. */
-.index + .topics {
-	padding-top: 0;
-}
-
-.topic-list {
+.topic-grid {
+	--topic-gap: 20px;
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 24px;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-.topic-row {
-	position: relative;
-	display: flex;
-	align-items: flex-start;
-	gap: 16px;
-	min-width: 0;
-	padding-bottom: 24px;
-	border-bottom: 1px solid var(--line);
-}
-
-.topic-row__image {
-	flex: 0 0 96px;
-	aspect-ratio: 480 / 750;
-	overflow: hidden;
-	border-radius: 0;
-	background: var(--tint);
-}
-
-.topic-row__image img {
-	transition: transform 250ms var(--state);
-}
-
-.topic-row:hover .topic-row__image img,
-.topic-row:focus-within .topic-row__image img {
-	transform: scale(1.04);
-}
-
-.topic-row__text {
-	min-width: 0;
-}
-
-.topic-row__name {
-	font-family: var(--display);
-	font-size: var(--h4);
-	font-weight: 800;
-	line-height: 1.12;
-	letter-spacing: -0.01em;
-}
-
-/* The name's link covers the whole row. */
-.topic-row__link {
-	color: var(--ink);
-	text-decoration: none;
-}
-
-.topic-row__link::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-}
-
-.topic-row:hover .topic-row__link,
-.topic-row__link:focus-visible {
-	text-decoration: underline 3px var(--mark);
-	text-underline-offset: 6px;
-}
-
-.topic-row__link:focus-visible {
-	outline: none;
-}
-
-.topic-row__link:focus-visible::after {
-	outline: 3px solid var(--focus);
-	outline-offset: 3px;
-}
-
-.topic-row__meta {
-	margin-top: 6px;
-	color: var(--muted);
-	line-height: 1.3;
-	font-variant-numeric: tabular-nums;
-}
-
-/* "10 videos · 6:20" on one line where it fits; on narrower rows the time
-   goes under the count, never half a line. */
-.topic-row__count,
-.topic-row__time {
-	white-space: nowrap;
-}
-
-.topic-row__time::before {
-	content: " · ";
-}
-
-.topic-grid {
-	--topic-gap: 24px;
-	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	grid-auto-flow: dense;
-	gap: 48px var(--topic-gap);
+	gap: var(--topic-gap);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -124,38 +19,46 @@
 
 .topic {
 	position: relative;
+	display: flex;
+	flex-direction: column;
 	min-width: 0;
-	container-type: inline-size;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-lg);
+	background: var(--surface);
+	transition:
+		transform 240ms var(--ease-spring),
+		border-color 200ms var(--state),
+		box-shadow 240ms var(--state);
 }
 
-.topic--wide {
-	grid-column: span 2;
+.topic:hover,
+.topic:focus-within {
+	border-color: var(--blue);
+	box-shadow: var(--card-shadow-hover);
+	transform: translateY(-3px);
 }
 
 .topic__images {
 	display: grid;
 	grid-auto-columns: minmax(0, 1fr);
 	grid-auto-flow: column;
-	gap: 4px;
+	gap: 3px;
+	background: var(--tint);
 }
 
 .topic__image {
 	display: block;
-	aspect-ratio: 480 / 750;
+	aspect-ratio: 480 / 620;
 	overflow: hidden;
-	border-radius: 0;
 	background: var(--tint);
 }
 
-/* A wide card's two stills share its two cells and the gap between them, at
-   the height of one cell's still, so its name lines up with the row's. */
-.topic--wide .topic__image {
-	aspect-ratio: auto;
-	height: calc((100cqw - var(--topic-gap)) / 2 * 750 / 480);
-}
-
 .topic__image img {
-	transition: transform 250ms var(--state);
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 320ms var(--state);
 }
 
 .topic:hover .topic__image img,
@@ -163,24 +66,18 @@
 	transform: scale(1.04);
 }
 
-/* A name is never wider than its column needs for its longest word
-   ("Cybersecurity" is 6 em): where a column is narrow, about 150 px at
-   1100 px or 134 px at 320, the names in it are a little smaller. */
+.topic__body {
+	padding: 16px 16px 18px;
+}
+
 .topic__name {
-	--column: 100cqw;
-	margin-top: 16px;
 	font-family: var(--display);
-	font-size: min(var(--h4), var(--column) / 6.25);
+	font-size: 24px;
 	font-weight: 800;
-	line-height: 1.2;
+	line-height: 1.15;
 	letter-spacing: -0.01em;
 }
 
-.topic--wide .topic__name {
-	--column: (100cqw - var(--topic-gap)) / 2;
-}
-
-/* The name's link covers the whole card. */
 .topic__link {
 	color: var(--ink);
 	text-decoration: none;
@@ -194,8 +91,7 @@
 
 .topic:hover .topic__link,
 .topic__link:focus-visible {
-	text-decoration: underline 3px var(--mark);
-	text-underline-offset: 6px;
+	color: var(--link);
 }
 
 .topic__link:focus-visible {
@@ -204,67 +100,122 @@
 
 .topic__link:focus-visible::after {
 	outline: 3px solid var(--focus);
-	outline-offset: 3px;
+	outline-offset: -3px;
+	border-radius: var(--radius-lg);
 }
 
 .topic__meta {
 	margin-top: 6px;
 	color: var(--muted);
+	font-size: 14px;
 	line-height: 1.3;
 	font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1299px) {
-	.topic-list {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
+/* Compact rows on 404 */
+.topic-list {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.topic-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	padding: 12px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-md);
+	background: var(--surface);
+	transition: border-color 180ms var(--state), transform 200ms var(--ease-spring);
+}
+
+.topic-row:hover {
+	border-color: var(--blue);
+	transform: translateY(-2px);
+}
+
+.topic-row__image {
+	flex: 0 0 56px;
+	aspect-ratio: 480 / 700;
+	overflow: hidden;
+	border-radius: 5px;
+	background: var(--tint);
+}
+
+.topic-row__image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.topic-row__text {
+	min-width: 0;
+}
+
+.topic-row__name {
+	font-family: var(--display);
+	font-size: 20px;
+	font-weight: 800;
+	line-height: 1.15;
+}
+
+.topic-row__link {
+	color: var(--ink);
+	text-decoration: none;
+}
+
+.topic-row__link::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.topic-row:hover .topic-row__link {
+	color: var(--link);
+}
+
+.topic-row__meta {
+	margin-top: 4px;
+	color: var(--muted);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+}
+
+.topic-row__time::before {
+	content: " · ";
 }
 
 @media (max-width: 1099px) {
-	.topic-grid {
+	.topic-grid,
+	.topic-list {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
 
-@media (max-width: 999px) {
+@media (max-width: 799px) {
+	.topic-grid,
 	.topic-list {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-}
-
-@media (max-width: 699px) {
-	.topic-grid {
-		--topic-gap: 12px;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		row-gap: 36px;
-	}
-
-	.topic-list {
-		gap: 16px 12px;
-	}
-
-	.topic-row {
 		gap: 12px;
-		padding-bottom: 16px;
 	}
 
-	.topic-row__image {
-		flex-basis: 56px;
+	.topic__body {
+		padding: 12px;
+	}
+
+	.topic__name {
+		font-size: 20px;
 	}
 }
 
-/* One column of short rows: a smaller still keeps the list compact. */
-@media (max-width: 519px) {
+@media (max-width: 479px) {
 	.topic-list {
 		grid-template-columns: minmax(0, 1fr);
-		row-gap: 12px;
-	}
-
-	.topic-row {
-		padding-bottom: 12px;
-	}
-
-	.topic-row__image {
-		flex-basis: 48px;
 	}
 }
