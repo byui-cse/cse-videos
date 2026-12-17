@@ -11,7 +11,7 @@
 
 <p align="center">
   The video library of the BYU-Idaho Department of Computer Science and Engineering.<br>
-  Find the right video for a student and send them the link.
+  Browse student projects, internship stories, and faculty advice, or share a link to any video.
 </p>
 
 <p align="center">
@@ -34,14 +34,14 @@
   <a href="https://byui-cse.github.io/cse-videos/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/readme/home-dark.webp">
-      <img src=".github/readme/home-light.webp" alt="The CSE Videos home page: the headline and search on a blue gradient, beside a framed wall of video stills">
+      <img src=".github/readme/home-light.webp" alt="The CSE Videos home page: the headline and search on a deep navy hero beside three featured video reels, over inline topic filters and framed video cards">
     </picture>
   </a>
 </p>
 
 ## What it does
 
-The department posts short videos on job searching, interviews, student projects, and advice from faculty. This site keeps every one of them in one place so a teacher can find the right one and send it to a student who needs it.
+The department posts short videos on student projects, internships, interviews, and advice from faculty. This site keeps every one of them in one place so students and faculty can browse them or share a link to any video.
 
 - Search by any word in a video's title, caption, topics, or credits. The list narrows as you type.
 - Filter by topic right on the home page across eight focused groups, and watch series like Career Quest in part order.
@@ -52,8 +52,8 @@ The department posts short videos on job searching, interviews, student projects
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/wall-dark.webp">
-    <img src=".github/readme/wall-light.webp" width="75%" alt="The Video wall: every video's still in small columns under a navy band with the search">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/contact-dark.webp">
+    <img src=".github/readme/contact-light.webp" width="75%" alt="The Be in a video page: a submission form for students to pitch Instagram reel ideas alongside direct email details">
   </picture>
   &nbsp;
   <picture>
@@ -61,7 +61,7 @@ The department posts short videos on job searching, interviews, student projects
     <img src=".github/readme/phone-light.webp" width="21.7%" alt="The home page on a phone">
   </picture>
   <br>
-  <sub>The Video wall, and the home page on a phone</sub>
+  <sub>The Be in a video submission page, and the home page on a phone</sub>
 </p>
 
 ## Pages and links
@@ -100,7 +100,7 @@ Anyone with write access can add a video from github.com. No tools need to be in
     "datePosted": "2026-10-19",
     "series": "career-quest",
     "part": 1,
-    "tags": ["career-quest", "job-search"]
+    "tags": ["career-quest", "internships"]
 },
 ```
 
@@ -126,7 +126,7 @@ The current covers are stills taken from each reel, saved at 480×750.
 
 ### Tag names
 
-Tags are shown on the site as topics. Every tag must be listed in [`data/tags.json`](data/tags.json). Reuse an existing id whenever possible. To introduce a new tag, add its id and display name there in the same pull request.
+Tags are shown on the site as inline topic filter chips on the home page. Every tag must be listed in [`data/tags.json`](data/tags.json) (currently eight student-focused groups: `projects`, `career-skills`, `interviews`, `resume-and-portfolio`, `study-and-mindset`, `career-quest`, `internships`, and `networking`). Reuse an existing id whenever possible. To introduce a new tag, add its id and display name there in the same pull request.
 
 ## Running it locally
 
@@ -176,14 +176,15 @@ Plain HTML, CSS, and JavaScript, built by a small Node script. There is no frame
 Details worth knowing before changing it:
 
 - Every page is written as plain HTML at build time, so pages load fast, work without JavaScript, and show a title and cover when a link is shared. `lib/render.js` gathers them for the build. Every value from the data goes through `lib/html.js`, which escapes it.
-- `lib/wall.js` arranges the walls: the shuffle, the card's order (covers without a face stay out of its front rows), the copies that fill the Video wall (a row of them first, since that row is lifted past the top edge) and a short library's card, and the Video wall's row counts, which the build adds to the stylesheet so the wall is always tall enough to show every video whole.
+- Clicking any hero showcase reel, catalog card, or Career Quest part on the home page opens an in-page `<dialog>` player (`src/js/modal.js`) that fetches `./data/videos.json` and `./data/tags.json`, steps through series parts in place, lets viewers filter the catalog by topic, and copies the standalone `/videos/<id>/` link so pasted URLs show rich Open Graph previews. Without JavaScript (or on Cmd/Ctrl-click), the same links open `/videos/<id>/` directly.
+- `/contact/` (`lib/pages/contact.js`, `src/js/contact.js`) validates a student's video pitch and builds a URL-encoded `mailto:mac21048@byui.edu` draft (launched via an anchor so `form-action 'self'` stays strict), paired with a one-click clipboard copy fallback and an always-visible direct email link.
+- `lib/wall.js` keeps deterministic fallback ordering (`cardOrder`) for the hero showcase reels if fewer than three preferred showcase videos are in the library.
 - `lib/images.js` makes AVIF and WebP copies of each cover at 240, 360 and 480 pixels wide with [sharp](https://sharp.pixelplumbing.com/), and every still offers them through `srcset` and `sizes` with the JPEG as the fallback. The copies are written into `dist/` and cached in `node_modules/.cache/`, named by the cover's contents and every setting that shapes them, so a rebuild only makes copies of new or changed covers, or all of them after a setting changes. They are never committed. It also makes `share.jpg`, a 1200×630 mosaic of cover stills that links to pages without a cover of their own show when shared.
 - `src/js/search.js` is shared with the build, so search matches the same words everywhere.
-- `motion.js` is the only motion that runs on its own: Career Quest's boards fade up once. Everything else responds to a pointer, a key, or a click: a still on the Video wall lights up and is named in its strip, which on a touch screen names the focused still (`wall.js`, which also runs the Video wall's search), stills in the grid zoom slightly inside their frames, Career Quest's boards lift with a gold edge, and the still you click carries into the next page's player (`transition.js`, a cross-document view transition). With reduced motion turned on, nothing moves; the short fades on the wall stay.
-- The home page's card is a still picture of the library, with no links, hidden from screen readers; every video on it is also in the list below. On the Video wall each video's own still is a link named by its title, after the search in the tab order; the copies that fill the rest of the screen are hidden from screen readers and the keyboard, and during a search so are the videos that don't match.
+- Motion combines CSS hero mask-rise and showcase deal-in (`src/css/utilities/motion.css`), desktop scroll parallax and fine-pointer tilt on the showcase reels, below-the-fold catalog wave reveals, and the Career Quest five-part cascade with progress rail draw (`src/js/motion.js`), FLIP grid reflow on filter or sort (`src/js/list.js`), and cross-document view transitions between standalone video pages (`src/js/transition.js`). Everything honors `prefers-reduced-motion: reduce`.
 - `src/js/main.js` holds the first paint until it has run (`blocking="render"`), with every module it imports preloaded beside it. Without that, Chromium paints a page while its modules are still loading and drops the page-to-page view transition with an error.
-- The look: a BYU-Idaho blue utility bar over a white header, a home hero in the manner of the department's CS & SE site (a blue gradient under a faint grid, the second line of the headline in gold, the wall in a framed card), navy bands, a blue footer, square stills, and 4 px corners on controls, in the CS & SE colors. The build bundles it into one file with [Lightning CSS](https://lightningcss.dev/). Light and dark follow the device.
-- Pages carry a strict Content Security Policy: no inline styles, and no inline scripts except the one on Instagram video pages, which the policy allows by its hash.
+- The look: the official BYU-Idaho blue utility bar (`#0065b0`) over a white masthead, a solid deep-navy hero (`#00315a`) with a BYU-I blue bottom rule, white display headline, unified search bar, and three staggered portrait showcase reels; inline topic filter chips over framed five-column white cards on cool off-white ground; a soft ice-blue Career Quest section; and a BYU-Idaho blue footer. The build bundles CSS into one file with [Lightning CSS](https://lightningcss.dev/). Light and dark follow the device.
+- Pages carry a strict Content Security Policy: no inline styles, `form-action 'self'`, `connect-src 'self'`, and no inline scripts except the small Instagram message queue on standalone Instagram video pages, which the policy allows by its SHA-256 hash.
 
 ## Brand
 
