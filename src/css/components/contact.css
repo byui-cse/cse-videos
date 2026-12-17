@@ -342,4 +342,9 @@
 	.pitch-options {
 		grid-template-columns: minmax(0, 1fr);
 	}
+
+	.contact-form__actions {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
